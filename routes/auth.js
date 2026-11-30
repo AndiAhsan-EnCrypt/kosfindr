@@ -5,6 +5,7 @@ const { isGuest, isAuthenticated } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
+const { sendMail } = require('../config/mailer');
 
 // Multer config untuk upload avatar
 const storage = multer.diskStorage({
@@ -82,6 +83,21 @@ router.post('/register', isGuest, async (req, res) => {
       return res.redirect('/register');
     }
 
+    // Validasi format email
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      req.flash('error', 'Format email tidak valid.');
+      return res.redirect('/register');
+    }
+
+    // Validasi domain email (harus provider resmi)
+    const allowedDomains = ['gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.id', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'mac.com', 'protonmail.com', 'proton.me', 'aol.com', 'gmx.com', 'gmx.net', 'zoho.com', 'mail.com', 'yandex.com'];
+    const domain = email.split('@')[1].toLowerCase();
+    if (!allowedDomains.includes(domain)) {
+      req.flash('error', 'Gunakan email dari provider resmi (Gmail, Yahoo, Outlook, iCloud, dll.).');
+      return res.redirect('/register');
+    }
+
     if (password !== password_confirm) {
       req.flash('error', 'Konfirmasi password tidak cocok.');
       return res.redirect('/register');
@@ -106,6 +122,20 @@ router.post('/register', isGuest, async (req, res) => {
       password,
       phone,
       role: role === 'pemilik' ? 'pemilik' : 'mahasiswa'
+    });
+
+    // Kirim email notifikasi (tidak menghalangi registrasi)
+    sendMail({
+      to: email,
+      subject: 'Selamat Datang di KosFindr!',
+      html: `
+        <h2>Halo ${name}!</h2>
+        <p>Akun kamu di KosFindr berhasil dibuat.</p>
+        <p>Email: ${email}</p>
+        <p>Role: ${role === 'pemilik' ? 'Pemilik Kos' : 'Mahasiswa'}</p>
+        <p>Silakan login di website untuk mulai mencari / menambahkan kos.</p>
+        <br><p>Salam,<br>Tim KosFindr</p>
+      `
     });
 
     // Auto login
