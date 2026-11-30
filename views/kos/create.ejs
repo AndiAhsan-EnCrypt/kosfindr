@@ -142,31 +142,18 @@
       else marker = L.marker([lat, lng]).addTo(map);
     }
     map.on('click', (e) => setCoord(e.latlng.lat, e.latlng.lng));
-    // Parse Google Maps link (termasuk link pendek via server)
-    document.getElementById('parseGmaps').addEventListener('click', async () => {
-      const val = document.getElementById('gmaps_link').value.trim();
-      const parts = val.split(/[,\s]+/).filter(Boolean);
-      if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-        const lat = parseFloat(parts[0]), lng = parseFloat(parts[1]);
+    // Parse Google Maps link
+    document.getElementById('parseGmaps').addEventListener('click', () => {
+      const link = document.getElementById('gmaps_link').value.trim();
+      let m = link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = link.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = link.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (m) {
+        const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
         setCoord(lat, lng);
         map.setView([lat, lng], 16);
-        return;
-      }
-      try {
-        const resp = await fetch('/kos/parse-gmaps', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: val })
-        });
-        const data = await resp.json();
-        if (data.ok) {
-          setCoord(data.lat, data.lng);
-          map.setView([data.lat, data.lng], 16);
-        } else {
-          alert('Koordinat tidak ditemukan. Paste link GMaps valid atau ketik koordinat manual: -5.147665, 119.432732');
-        }
-      } catch (e) {
-        alert('Gagal memproses link. Coba lagi atau ketik koordinat manual.');
+      } else {
+        alert('Koordinat tidak ditemukan di link. Coba klik langsung pada peta.');
       }
     });
   })();
