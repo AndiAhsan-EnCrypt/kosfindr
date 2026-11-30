@@ -60,7 +60,7 @@
               <input type="hidden" id="latitude" name="latitude" value="<%= kos.latitude || '' %>">
               <input type="hidden" id="longitude" name="longitude" value="<%= kos.longitude || '' %>">
               <div class="col-12">
-                <small class="text-muted">Koordinat saat ini: <span id="coordDisplay"><%= (kos.latitude && kos.longitude) ? (kos.latitude + ', ' + kos.longitude) : '-' %></span></small>
+                <small class="text-muted">Koordinat saat ini: <span id="coordDisplay"><%= (kos.latitude && kos.longitude) ? (kos.latitude + ', ' + kos.longitude) : '-' %></span>. Koordinat akan diperbarui otomatis saat disimpan.</small>
               </div>
 
               <div class="col-md-4">
