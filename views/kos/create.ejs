@@ -148,6 +148,13 @@
       let m = link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
       if (!m) m = link.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
       if (!m) m = link.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = link.match(/place\/[^/]*\/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) {
+        const parts = link.split(/[,\s]+/).filter(Boolean);
+        if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+          m = [null, parts[0], parts[1]];
+        }
+      }
       if (m) {
         const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
         setCoord(lat, lng);

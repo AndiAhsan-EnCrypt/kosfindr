@@ -49,12 +49,13 @@
               </div>
 
               <div class="col-12">
-                <label for="gmaps_link" class="form-label fw-semibold">Link Google Maps (opsional)</label>
+                <label for="gmaps_input" class="form-label fw-semibold">Link Google Maps atau Koordinat (opsional)</label>
                 <div class="input-group">
-                  <input type="text" class="form-control" id="gmaps_link"
-                         placeholder="Paste link Google Maps di sini">
+                  <input type="text" class="form-control" id="gmaps_input"
+                         placeholder="Paste link GMaps ATAU koordinat: -5.147665, 119.432732">
                   <button type="button" class="btn btn-outline-secondary" id="parseGmaps">Ambil Koordinat</button>
                 </div>
+                <small class="text-muted">Jika link tidak bisa diparse, ketik langsung koordinat (lat, long).</small>
               </div>
 
               <input type="hidden" id="latitude" name="latitude" value="<%= kos.latitude || '' %>">
@@ -135,14 +136,21 @@
       document.getElementById('coordDisplay').textContent = lat.toFixed(7) + ', ' + lng.toFixed(7);
     }
     document.getElementById('parseGmaps').addEventListener('click', () => {
-      const link = document.getElementById('gmaps_link').value.trim();
-      let m = link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (!m) m = link.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (!m) m = link.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      const val = document.getElementById('gmaps_input').value.trim();
+      let m = val.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = val.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = val.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = val.match(/place\/[^/]*\/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) {
+        const parts = val.split(/[,\s]+/).filter(Boolean);
+        if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+          m = [null, parts[0], parts[1]];
+        }
+      }
       if (m) {
         setCoord(parseFloat(m[1]), parseFloat(m[2]));
       } else {
-        alert('Koordinat tidak ditemukan di link. Pastikan link Google Maps berisi koordinat.');
+        alert('Koordinat tidak ditemukan. Paste link GMaps yang berisi koordinat, atau ketik langsung: -5.147665, 119.432732');
       }
     });
   })();
