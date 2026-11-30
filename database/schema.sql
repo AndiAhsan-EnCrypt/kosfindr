@@ -33,6 +33,8 @@ CREATE TABLE IF NOT EXISTS kos (
   facilities JSON,
   rules TEXT,
   images JSON,
+  latitude DECIMAL(10,7),
+  longitude DECIMAL(10,7),
   status ENUM('active', 'inactive', 'pending') DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

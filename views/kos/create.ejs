@@ -48,6 +48,19 @@
                        placeholder="5" min="0" value="1">
               </div>
 
+              <div class="col-md-6">
+                <label for="latitude" class="form-label fw-semibold">Latitude (opsional)</label>
+                <input type="text" class="form-control" id="latitude" name="latitude"
+                       placeholder="-5.147665">
+                <small class="text-muted">Koordinat dari Google Maps (klik kanan lokasi → "Apa yang ada di sini?").</small>
+              </div>
+              <div class="col-md-6">
+                <label for="longitude" class="form-label fw-semibold">Longitude (opsional)</label>
+                <input type="text" class="form-control" id="longitude" name="longitude"
+                       placeholder="119.432732">
+                <small class="text-muted">Jika kosong, peta memakai alamat.</small>
+              </div>
+
               <div class="col-12">
                 <label for="description" class="form-label fw-semibold">Deskripsi</label>
                 <textarea class="form-control" id="description" name="description" rows="4"

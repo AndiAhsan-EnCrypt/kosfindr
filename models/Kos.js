@@ -1,4 +1,4 @@
-const db = require('../config/database');
+﻿const db = require('../config/database');
 
 class Kos {
   // Ambil semua kos aktif
@@ -113,17 +113,19 @@ class Kos {
 
   // Buat kos baru
   static async create(data) {
-    const [result] = await db.query(
-      `INSERT INTO kos (user_id, name, description, address, city, price_monthly, type, rooms_available, facilities, rules, images, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
-        data.user_id, data.name, data.description, data.address, data.city,
-        data.price_monthly, data.type, data.rooms_available || 0,
-        JSON.stringify(data.facilities || []), data.rules || '',
-        JSON.stringify(data.images || []), data.status || 'active'
-      ]
-    );
-    return result.insertId;
+     const [result] = await db.query(
+       `INSERT INTO kos (user_id, name, description, address, city, price_monthly, type, rooms_available, facilities, rules, images, latitude, longitude, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       [
+         data.user_id, data.name, data.description, data.address, data.city,
+         data.price_monthly, data.type, data.rooms_available || 0,
+         JSON.stringify(data.facilities || []), data.rules || '',
+         JSON.stringify(data.images || []),
+         data.latitude || null, data.longitude || null,
+         data.status || 'active'
+       ]
+     );
+     return result.insertId;
   }
 
   // Update kos
@@ -141,6 +143,8 @@ class Kos {
     if (data.facilities) { fields.push('facilities = ?'); values.push(JSON.stringify(data.facilities)); }
     if (data.rules !== undefined) { fields.push('rules = ?'); values.push(data.rules); }
     if (data.images) { fields.push('images = ?'); values.push(JSON.stringify(data.images)); }
+    if (data.latitude !== undefined) { fields.push('latitude = ?'); values.push(data.latitude || null); }
+    if (data.longitude !== undefined) { fields.push('longitude = ?'); values.push(data.longitude || null); }
     if (data.status) { fields.push('status = ?'); values.push(data.status); }
 
     if (fields.length === 0) return false;

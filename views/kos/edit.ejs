@@ -49,6 +49,17 @@
               </div>
 
               <div class="col-md-4">
+                <label for="latitude" class="form-label fw-semibold">Latitude (opsional)</label>
+                <input type="text" class="form-control" id="latitude" name="latitude"
+                       value="<%= kos.latitude || '' %>" placeholder="-5.147665">
+              </div>
+              <div class="col-md-4">
+                <label for="longitude" class="form-label fw-semibold">Longitude (opsional)</label>
+                <input type="text" class="form-control" id="longitude" name="longitude"
+                       value="<%= kos.longitude || '' %>" placeholder="119.432732">
+              </div>
+
+              <div class="col-md-4">
                 <label for="status" class="form-label fw-semibold">Status</label>
                 <select class="form-select" id="status" name="status">
                   <option value="active" <%= kos.status === 'active' ? 'selected' : '' %>>Aktif</option>

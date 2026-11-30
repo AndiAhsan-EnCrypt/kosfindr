@@ -76,6 +76,25 @@
         </div>
       <% } %>
 
+      <!-- Lokasi / Google Maps -->
+      <div class="card border-0 shadow-sm mb-4">
+        <div class="card-body p-4">
+          <h4 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill me-2 text-danger"></i>Lokasi</h4>
+          <p class="text-muted mb-3"><%= kos.address %>, <%= kos.city %></p>
+          <% const mapQuery = (kos.latitude && kos.longitude) ? (kos.latitude + ',' + kos.longitude) : (kos.address + ', ' + kos.city); %>
+          <div class="ratio ratio-16x9 mb-3 rounded overflow-hidden">
+            <iframe
+              src="https://maps.google.com/maps?q=<%= encodeURIComponent(mapQuery) %>&output=embed"
+              style="border:0;" allowfullscreen="" loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+          <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(mapQuery) %>"
+             target="_blank" class="btn btn-outline-primary rounded-pill">
+            <i class="bi bi-map me-1"></i>Buka di Google Maps
+          </a>
+        </div>
+      </div>
+
       <!-- Reviews -->
       <div class="card border-0 shadow-sm mb-4">
         <div class="card-body p-4">
@@ -85,7 +104,7 @@
           </h4>
 
           <!-- Add Review Form -->
-          <% if (user && user.role === 'mahasiswa' && !userReview) { %>
+          <% if (user && !userReview) { %>
             <div class="card bg-light border-0 mb-4">
               <div class="card-body">
                 <h6 class="fw-bold mb-3">Tulis Review</h6>

@@ -81,7 +81,7 @@ router.get('/create', isPemilik, (req, res) => {
 // POST /kos/create - Simpan kos baru
 router.post('/create', isPemilik, upload.array('images', 5), async (req, res) => {
   try {
-    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules } = req.body;
+    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, latitude, longitude } = req.body;
 
     if (!name || !city || !address || !price_monthly || !type) {
       req.flash('error', 'Nama, kota, alamat, harga, dan tipe kos wajib diisi.');
@@ -103,6 +103,8 @@ router.post('/create', isPemilik, upload.array('images', 5), async (req, res) =>
       facilities: facilityList,
       rules,
       images,
+      latitude: latitude || null,
+      longitude: longitude || null,
       status: 'active'
     });
 
@@ -218,7 +220,7 @@ router.put('/:id', isPemilik, upload.array('images', 5), async (req, res) => {
       return res.redirect('/kos/my-listings');
     }
 
-    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, status } = req.body;
+    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, status, latitude, longitude } = req.body;
 
     const facilityList = facilities ? (Array.isArray(facilities) ? facilities : [facilities]) : [];
 
@@ -244,6 +246,8 @@ router.put('/:id', isPemilik, upload.array('images', 5), async (req, res) => {
       facilities: facilityList,
       rules,
       images,
+      latitude: latitude || null,
+      longitude: longitude || null,
       status: status || 'active'
     });
 
