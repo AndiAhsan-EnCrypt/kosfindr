@@ -49,13 +49,12 @@
               </div>
 
               <div class="col-12">
-                <label for="gmaps_input" class="form-label fw-semibold">Link Google Maps atau Koordinat (opsional)</label>
+                <label for="gmaps_link" class="form-label fw-semibold">Link Google Maps (opsional)</label>
                 <div class="input-group">
-                  <input type="text" class="form-control" id="gmaps_input"
-                         placeholder="Paste link GMaps ATAU koordinat: -5.147665, 119.432732">
+                  <input type="text" class="form-control" id="gmaps_link"
+                         placeholder="Paste link Google Maps di sini">
                   <button type="button" class="btn btn-outline-secondary" id="parseGmaps">Ambil Koordinat</button>
                 </div>
-                <small class="text-muted">Jika link tidak bisa diparse, ketik langsung koordinat (lat, long).</small>
               </div>
 
               <input type="hidden" id="latitude" name="latitude" value="<%= kos.latitude || '' %>">
@@ -135,22 +134,27 @@
       document.getElementById('longitude').value = lng.toFixed(7);
       document.getElementById('coordDisplay').textContent = lat.toFixed(7) + ', ' + lng.toFixed(7);
     }
-    document.getElementById('parseGmaps').addEventListener('click', () => {
-      const val = document.getElementById('gmaps_input').value.trim();
-      let m = val.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (!m) m = val.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (!m) m = val.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (!m) m = val.match(/place\/[^/]*\/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (!m) {
-        const parts = val.split(/[,\s]+/).filter(Boolean);
-        if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-          m = [null, parts[0], parts[1]];
-        }
+    document.getElementById('parseGmaps').addEventListener('click', async () => {
+      const val = document.getElementById('gmaps_link').value.trim();
+      const parts = val.split(/[,\s]+/).filter(Boolean);
+      if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
+        setCoord(parseFloat(parts[0]), parseFloat(parts[1]));
+        return;
       }
-      if (m) {
-        setCoord(parseFloat(m[1]), parseFloat(m[2]));
-      } else {
-        alert('Koordinat tidak ditemukan. Paste link GMaps yang berisi koordinat, atau ketik langsung: -5.147665, 119.432732');
+      try {
+        const resp = await fetch('/kos/parse-gmaps', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url: val })
+        });
+        const data = await resp.json();
+        if (data.ok) {
+          setCoord(data.lat, data.lng);
+        } else {
+          alert('Koordinat tidak ditemukan. Paste link GMaps valid atau ketik koordinat manual: -5.147665, 119.432732');
+        }
+      } catch (e) {
+        alert('Gagal memproses link. Coba lagi atau ketik koordinat manual.');
       }
     });
   })();
