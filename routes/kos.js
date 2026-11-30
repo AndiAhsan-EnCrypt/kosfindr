@@ -146,7 +146,12 @@ router.post('/create', isPemilik, upload.array('images', 5), async (req, res) =>
     }
 
     const images = req.files ? req.files.map(f => f.filename) : [];
-    const facilityList = facilities ? (Array.isArray(facilities) ? facilities : [facilities]) : [];
+    let facilityList = facilities ? (Array.isArray(facilities) ? facilities : [facilities]) : [];
+    // Fasilitas tambahan dari user
+    if (req.body.custom_facilities) {
+      const custom = req.body.custom_facilities.split(',').map(f => f.trim()).filter(Boolean);
+      facilityList = [...new Set([...facilityList, ...custom])];
+    }
 
     // Auto-extract koordinat dari link GMaps jika tidak diisi manual
     let lat = latitude || null;
@@ -288,7 +293,12 @@ router.put('/:id', isPemilik, upload.array('images', 5), async (req, res) => {
 
     const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, status, latitude, longitude, gmaps_link } = req.body;
 
-    const facilityList = facilities ? (Array.isArray(facilities) ? facilities : [facilities]) : [];
+    let facilityList = facilities ? (Array.isArray(facilities) ? facilities : [facilities]) : [];
+    // Fasilitas tambahan dari user
+    if (req.body.custom_facilities) {
+      const custom = req.body.custom_facilities.split(',').map(f => f.trim()).filter(Boolean);
+      facilityList = [...new Set([...facilityList, ...custom])];
+    }
 
     let images = kos.images;
     if (req.files && req.files.length > 0) {

@@ -95,6 +95,13 @@
               </div>
 
               <div class="col-12">
+                <label for="custom_facilities" class="form-label fw-semibold">Fasilitas Lainnya (opsional)</label>
+                <input type="text" class="form-control" id="custom_facilities" name="custom_facilities"
+                       placeholder="Contoh: Balkon, Rooftop, Kolam Renang (pisahkan dengan koma)">
+                <small class="text-muted">Tambahkan fasilitas yang tidak ada di daftar atas. Fasilitas saat ini: <%= (kos.facilities || []).join(', ') %></small>
+              </div>
+
+              <div class="col-12">
                 <label for="rules" class="form-label fw-semibold">Peraturan Kos</label>
                 <textarea class="form-control" id="rules" name="rules" rows="3"><%= kos.rules || '' %></textarea>
               </div>
