@@ -12,6 +12,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <!-- Custom CSS -->
   <link href="/css/style.css" rel="stylesheet">
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 </head>
 <body>
   <!-- Navbar -->
@@ -37,7 +39,7 @@
         </ul>
 
         <ul class="navbar-nav">
-          <% if (user) { %>
+          <% if (typeof user !== 'undefined' && user) { %>
             <% if (user.role === 'pemilik' || user.role === 'admin') { %>
               <li class="nav-item">
                 <a class="nav-link" href="/kos/create"><i class="bi bi-plus-circle me-1"></i>Tambah Kos</a>
@@ -82,7 +84,7 @@
   </nav>
 
   <!-- Flash Messages -->
-  <% if (success && success.length > 0) { %>
+  <% if (typeof success !== 'undefined' && success && success.length > 0) { %>
     <div class="container mt-3">
       <div class="alert alert-success alert-dismissible fade show d-flex align-items-center" role="alert">
         <i class="bi bi-check-circle-fill me-2"></i>
@@ -92,7 +94,7 @@
     </div>
   <% } %>
 
-  <% if (error && error.length > 0) { %>
+  <% if (typeof error !== 'undefined' && error && error.length > 0) { %>
     <div class="container mt-3">
       <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center" role="alert">
         <i class="bi bi-exclamation-triangle-fill me-2"></i>

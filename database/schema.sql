@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS kos (
   images JSON,
   latitude DECIMAL(10,7),
   longitude DECIMAL(10,7),
+  gmaps_link VARCHAR(500),
   status ENUM('active', 'inactive', 'pending') DEFAULT 'pending',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

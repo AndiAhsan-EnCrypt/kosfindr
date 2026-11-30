@@ -14,31 +14,22 @@ class Kos {
     `;
     const params = [];
 
-    // Filter berdasarkan kota
     if (filters.city) {
       query += ' AND k.city LIKE ?';
       params.push(`%${filters.city}%`);
     }
-
-    // Filter berdasarkan tipe
     if (filters.type) {
       query += ' AND k.type = ?';
       params.push(filters.type);
     }
-
-    // Filter berdasarkan harga min
     if (filters.price_min) {
       query += ' AND k.price_monthly >= ?';
       params.push(parseInt(filters.price_min));
     }
-
-    // Filter berdasarkan harga max
     if (filters.price_max) {
       query += ' AND k.price_monthly <= ?';
       params.push(parseInt(filters.price_max));
     }
-
-    // Filter berdasarkan pencarian nama/alamat
     if (filters.search) {
       query += ' AND (k.name LIKE ? OR k.address LIKE ? OR k.city LIKE ?)';
       params.push(`%${filters.search}%`, `%${filters.search}%`, `%${filters.search}%`);
@@ -46,7 +37,6 @@ class Kos {
 
     query += ' GROUP BY k.id';
 
-    // Sorting
     if (filters.sort === 'price_asc') {
       query += ' ORDER BY k.price_monthly ASC';
     } else if (filters.sort === 'price_desc') {
@@ -66,7 +56,6 @@ class Kos {
     }));
   }
 
-  // Ambil kos terbaru
   static async getLatest(limit = 6) {
     const [rows] = await db.query(`
       SELECT k.*, u.name as owner_name,
@@ -88,7 +77,6 @@ class Kos {
     }));
   }
 
-  // Ambil kos berdasarkan ID
   static async findById(id) {
     const [rows] = await db.query(`
       SELECT k.*, u.name as owner_name, u.phone as owner_phone, u.email as owner_email,
@@ -111,24 +99,23 @@ class Kos {
     };
   }
 
-  // Buat kos baru
   static async create(data) {
-     const [result] = await db.query(
-       `INSERT INTO kos (user_id, name, description, address, city, price_monthly, type, rooms_available, facilities, rules, images, latitude, longitude, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-       [
-         data.user_id, data.name, data.description, data.address, data.city,
-         data.price_monthly, data.type, data.rooms_available || 0,
-         JSON.stringify(data.facilities || []), data.rules || '',
-         JSON.stringify(data.images || []),
-         data.latitude || null, data.longitude || null,
-         data.status || 'active'
-       ]
-     );
-     return result.insertId;
+    const [result] = await db.query(
+      `INSERT INTO kos (user_id, name, description, address, city, price_monthly, type, rooms_available, facilities, rules, images, latitude, longitude, gmaps_link, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.user_id, data.name, data.description, data.address, data.city,
+        data.price_monthly, data.type, data.rooms_available || 0,
+        JSON.stringify(data.facilities || []), data.rules || '',
+        JSON.stringify(data.images || []),
+        data.latitude || null, data.longitude || null,
+        data.gmaps_link || null,
+        data.status || 'active'
+      ]
+    );
+    return result.insertId;
   }
 
-  // Update kos
   static async update(id, data) {
     const fields = [];
     const values = [];
@@ -145,6 +132,7 @@ class Kos {
     if (data.images) { fields.push('images = ?'); values.push(JSON.stringify(data.images)); }
     if (data.latitude !== undefined) { fields.push('latitude = ?'); values.push(data.latitude || null); }
     if (data.longitude !== undefined) { fields.push('longitude = ?'); values.push(data.longitude || null); }
+    if (data.gmaps_link !== undefined) { fields.push('gmaps_link = ?'); values.push(data.gmaps_link || null); }
     if (data.status) { fields.push('status = ?'); values.push(data.status); }
 
     if (fields.length === 0) return false;
@@ -154,12 +142,10 @@ class Kos {
     return true;
   }
 
-  // Hapus kos
   static async delete(id) {
     await db.query('DELETE FROM kos WHERE id = ?', [id]);
   }
 
-  // Ambil kos milik user tertentu
   static async getByUserId(userId) {
     const [rows] = await db.query(`
       SELECT k.*,
@@ -179,7 +165,6 @@ class Kos {
     }));
   }
 
-  // Statistik
   static async getStats() {
     const [kosCount] = await db.query('SELECT COUNT(*) as total FROM kos WHERE status = "active"');
     const [userCount] = await db.query('SELECT COUNT(*) as total FROM users');
@@ -191,7 +176,6 @@ class Kos {
     };
   }
 
-  // Semua kos (untuk admin)
   static async getAllAdmin() {
     const [rows] = await db.query(`
       SELECT k.*, u.name as owner_name,
@@ -211,7 +195,6 @@ class Kos {
     }));
   }
 
-  // Ambil daftar kota unik
   static async getCities() {
     const [rows] = await db.query('SELECT DISTINCT city FROM kos WHERE status = "active" ORDER BY city');
     return rows.map(r => r.city);
