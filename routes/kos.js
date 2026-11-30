@@ -8,6 +8,33 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 
+// Ekstrak koordinat dari link Google Maps (termasuk link pendek)
+async function extractCoords(link) {
+  if (!link) return { lat: null, lng: null };
+  const parse = (text) => {
+    let m = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    if (!m) m = text.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (!m) m = text.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (!m) m = text.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (!m) m = text.match(/place\/[^/]*\/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    return m ? { lat: parseFloat(m[1]), lng: parseFloat(m[2]) } : null;
+  };
+  try {
+    let coords = parse(link);
+    if (!coords) {
+      const resp = await fetch(link, { redirect: 'follow' });
+      coords = parse(resp.url);
+      if (!coords) {
+        const body = await resp.text();
+        coords = parse(body);
+      }
+    }
+    return coords || { lat: null, lng: null };
+  } catch (e) {
+    return { lat: null, lng: null };
+  }
+}
+
 // Multer config untuk upload gambar kos
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, path.join(__dirname, '..', 'public', 'uploads', 'kos')),
@@ -25,6 +52,36 @@ const upload = multer({
     const mime = allowed.test(file.mimetype);
     if (ext && mime) return cb(null, true);
     cb(new Error('Hanya file gambar (jpg, png, webp) yang diperbolehkan!'));
+  }
+});
+
+// POST /kos/parse-gmaps - Ekstrak koordinat dari link Google Maps (termasuk link pendek)
+router.post('/parse-gmaps', async (req, res) => {
+  const url = (req.body && req.body.url) ? req.body.url.trim() : '';
+  if (!url) return res.json({ ok: false });
+  const extract = (text) => {
+    let m = text.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+    if (!m) m = text.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (!m) m = text.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (!m) m = text.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (!m) m = text.match(/place\/[^/]*\/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    return m ? { lat: parseFloat(m[1]), lng: parseFloat(m[2]) } : null;
+  };
+  try {
+    // coba langsung (mungkin sudah ada koordinat di URL)
+    let coords = extract(url);
+    if (!coords) {
+      const resp = await fetch(url, { redirect: 'follow' });
+      coords = extract(resp.url);
+      if (!coords) {
+        const body = await resp.text();
+        coords = extract(body);
+      }
+    }
+    if (coords) return res.json({ ok: true, lat: coords.lat, lng: coords.lng });
+    return res.json({ ok: false });
+  } catch (e) {
+    return res.json({ ok: false, error: e.message });
   }
 });
 
@@ -81,7 +138,7 @@ router.get('/create', isPemilik, (req, res) => {
 // POST /kos/create - Simpan kos baru
 router.post('/create', isPemilik, upload.array('images', 5), async (req, res) => {
   try {
-    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, latitude, longitude } = req.body;
+    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, latitude, longitude, gmaps_link } = req.body;
 
     if (!name || !city || !address || !price_monthly || !type) {
       req.flash('error', 'Nama, kota, alamat, harga, dan tipe kos wajib diisi.');
@@ -90,6 +147,14 @@ router.post('/create', isPemilik, upload.array('images', 5), async (req, res) =>
 
     const images = req.files ? req.files.map(f => f.filename) : [];
     const facilityList = facilities ? (Array.isArray(facilities) ? facilities : [facilities]) : [];
+
+    // Auto-extract koordinat dari link GMaps jika tidak diisi manual
+    let lat = latitude || null;
+    let lng = longitude || null;
+    if (gmaps_link && (!lat || !lng)) {
+      const c = await extractCoords(gmaps_link);
+      if (c.lat && c.lng) { lat = c.lat; lng = c.lng; }
+    }
 
     await Kos.create({
       user_id: req.session.user.id,
@@ -103,8 +168,9 @@ router.post('/create', isPemilik, upload.array('images', 5), async (req, res) =>
       facilities: facilityList,
       rules,
       images,
-      latitude: latitude || null,
-      longitude: longitude || null,
+      latitude: lat,
+      longitude: lng,
+      gmaps_link: gmaps_link || null,
       status: 'active'
     });
 
@@ -220,13 +286,12 @@ router.put('/:id', isPemilik, upload.array('images', 5), async (req, res) => {
       return res.redirect('/kos/my-listings');
     }
 
-    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, status, latitude, longitude } = req.body;
+    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, status, latitude, longitude, gmaps_link } = req.body;
 
     const facilityList = facilities ? (Array.isArray(facilities) ? facilities : [facilities]) : [];
 
     let images = kos.images;
     if (req.files && req.files.length > 0) {
-      // Hapus foto lama
       if (Array.isArray(kos.images)) {
         kos.images.forEach(img => {
           if (img) {
@@ -238,6 +303,13 @@ router.put('/:id', isPemilik, upload.array('images', 5), async (req, res) => {
       images = req.files.map(f => f.filename);
     }
 
+    let lat = latitude || null;
+    let lng = longitude || null;
+    if (gmaps_link && (!lat || !lng)) {
+      const c = await extractCoords(gmaps_link);
+      if (c.lat && c.lng) { lat = c.lat; lng = c.lng; }
+    }
+
     await Kos.update(req.params.id, {
       name, description, address, city,
       price_monthly: parseInt(price_monthly),
@@ -246,8 +318,9 @@ router.put('/:id', isPemilik, upload.array('images', 5), async (req, res) => {
       facilities: facilityList,
       rules,
       images,
-      latitude: latitude || null,
-      longitude: longitude || null,
+      latitude: lat,
+      longitude: lng,
+      gmaps_link: gmaps_link || null,
       status: status || 'active'
     });
 
