@@ -51,7 +51,8 @@
               <div class="col-12">
                 <label for="gmaps_link" class="form-label fw-semibold">Link Google Maps (opsional)</label>
                 <div class="input-group">
-                  <input type="text" class="form-control" id="gmaps_link"
+                  <input type="text" class="form-control" id="gmaps_link" name="gmaps_link"
+                         value="<%= kos.gmaps_link || '' %>"
                          placeholder="Paste link Google Maps di sini">
                   <button type="button" class="btn btn-outline-secondary" id="parseGmaps">Ambil Koordinat</button>
                 </div>
