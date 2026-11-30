@@ -65,11 +65,15 @@
               </div>
 
               <div class="col-12">
-                <label for="custom_facilities" class="form-label fw-semibold">Fasilitas Lainnya (opsional)</label>
-                <input type="text" class="form-control" id="custom_facilities" name="custom_facilities"
-                       placeholder="Contoh: Balkon, Rooftop, Kolam Renang (pisahkan dengan koma)">
-                <small class="text-muted">Tambahkan fasilitas yang tidak ada di daftar atas.</small>
+                <label class="form-label fw-semibold">Tambah Fasilitas Sendiri</label>
+                <div class="input-group mb-2">
+                  <input type="text" class="form-control" id="customFacilityInput"
+                         placeholder="Contoh: Balkon, Rooftop, Kolam Renang">
+                  <button type="button" class="btn btn-outline-secondary" id="addFacilityBtn">Tambah</button>
+                </div>
+                <small class="text-muted">Fasilitas yang kamu tambahkan akan muncul sebagai pilihan baru (otomatis tercentang).</small>
               </div>
+              <input type="hidden" id="custom_facilities" name="custom_facilities">
 
               <div class="col-12">
                 <label for="description" class="form-label fw-semibold">Deskripsi</label>
@@ -154,6 +158,50 @@
       } catch (e) {
         alert('Gagal memproses link. Coba lagi atau ketik koordinat manual.');
       }
+    });
+  })();
+</script>
+<script>
+  (function() {
+    const grid = document.querySelector('.row.g-2'); // facilities grid
+    const input = document.getElementById('customFacilityInput');
+    const btn = document.getElementById('addFacilityBtn');
+    const hidden = document.getElementById('custom_facilities');
+    const added = [];
+    function addFacility(name) {
+      name = name.trim();
+      if (!name) return;
+      // avoid duplicate
+      const exists = Array.from(document.querySelectorAll('input[name="facilities"]')).some(cb => cb.value.toLowerCase() === name.toLowerCase());
+      if (exists) { alert('Fasilitas sudah ada.'); return; }
+      const col = document.createElement('div');
+      col.className = 'col-6 col-md-3';
+      const wrap = document.createElement('div');
+      wrap.className = 'form-check';
+      const cb = document.createElement('input');
+      cb.className = 'form-check-input';
+      cb.type = 'checkbox';
+      cb.name = 'facilities';
+      cb.value = name;
+      cb.id = 'fac-' + name.replace(/\s/g, '');
+      cb.checked = true;
+      const label = document.createElement('label');
+      label.className = 'form-check-label small';
+      label.htmlFor = cb.id;
+      label.textContent = name;
+      wrap.appendChild(cb);
+      wrap.appendChild(label);
+      col.appendChild(wrap);
+      if (grid) grid.appendChild(col);
+      added.push(name);
+      if (hidden) hidden.value = added.join(', ');
+    }
+    if (btn) btn.addEventListener('click', () => {
+      addFacility(input.value);
+      input.value = '';
+    });
+    if (input) input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); addFacility(input.value); input.value = ''; }
     });
   })();
 </script>
