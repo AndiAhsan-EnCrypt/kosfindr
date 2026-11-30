@@ -101,7 +101,7 @@
               <i class="bi bi-map me-1"></i>Buka di Google Maps
             </a>
           <% } else { %>
-            <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(mapQuery) %>"
+            <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(kos.address + ', ' + kos.city) %>"
                target="_blank" class="btn btn-outline-primary rounded-pill">
               <i class="bi bi-map me-1"></i>Buka di Google Maps
             </a>
