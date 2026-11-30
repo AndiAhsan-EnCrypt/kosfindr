@@ -186,7 +186,7 @@
       const col = document.createElement('div');
       col.className = 'col-6 col-md-3';
       const wrap = document.createElement('div');
-      wrap.className = 'form-check';
+      wrap.className = 'form-check d-flex align-items-center';
       const cb = document.createElement('input');
       cb.className = 'form-check-input';
       cb.type = 'checkbox';
@@ -195,15 +195,20 @@
       cb.id = 'fac-' + name.replace(/\s/g, '');
       cb.checked = true;
       const label = document.createElement('label');
-      label.className = 'form-check-label small';
+      label.className = 'form-check-label small me-1';
       label.htmlFor = cb.id;
       label.textContent = name;
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'btn btn-sm btn-link text-danger p-0 ms-1';
+      del.innerHTML = '&times;';
+      del.title = 'Hapus';
+      del.addEventListener('click', () => col.remove());
       wrap.appendChild(cb);
       wrap.appendChild(label);
+      wrap.appendChild(del);
       col.appendChild(wrap);
       if (grid) grid.appendChild(col);
-      added.push(name);
-      if (hidden) hidden.value = added.join(', ');
     }
     if (btn) btn.addEventListener('click', () => { addFacility(input.value); input.value = ''; });
     if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addFacility(input.value); input.value = ''; } });
