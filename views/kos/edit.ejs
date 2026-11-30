@@ -203,12 +203,19 @@
       del.className = 'btn btn-sm btn-link text-danger p-0 ms-1';
       del.innerHTML = '&times;';
       del.title = 'Hapus';
-      del.addEventListener('click', () => col.remove());
+      del.addEventListener('click', () => {
+        col.remove();
+        const i = added.indexOf(name);
+        if (i > -1) added.splice(i, 1);
+        if (hidden) hidden.value = added.join(', ');
+      });
       wrap.appendChild(cb);
       wrap.appendChild(label);
       wrap.appendChild(del);
       col.appendChild(wrap);
       if (grid) grid.appendChild(col);
+      added.push(name);
+      if (hidden) hidden.value = added.join(', ');
     }
     if (btn) btn.addEventListener('click', () => { addFacility(input.value); input.value = ''; });
     if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addFacility(input.value); input.value = ''; } });
