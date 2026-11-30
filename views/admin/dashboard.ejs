@@ -154,6 +154,7 @@
                   <td>
                     <div class="d-flex gap-1">
                       <a href="/kos/<%= k.id %>" class="btn btn-sm btn-outline-primary rounded-pill"><i class="bi bi-eye"></i></a>
+                      <a href="/kos/<%= k.id %>/edit" class="btn btn-sm btn-outline-warning rounded-pill"><i class="bi bi-pencil"></i></a>
                       <form action="/admin/kos/<%= k.id %>?_method=DELETE" method="POST" class="d-inline"
                             onsubmit="return confirm('Yakin hapus kos ini?')">
                         <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill"><i class="bi bi-trash"></i></button>
