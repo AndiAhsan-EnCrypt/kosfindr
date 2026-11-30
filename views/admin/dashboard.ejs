@@ -72,7 +72,7 @@
           <table class="table table-hover mb-0">
             <thead class="table-light">
               <tr>
-                <th>ID</th>
+                <th>No.</th>
                 <th>Nama</th>
                 <th>Email</th>
                 <th>Phone</th>
@@ -82,9 +82,9 @@
               </tr>
             </thead>
             <tbody>
-              <% users.forEach(u => { %>
+              <% users.forEach((u, idx) => { %>
                 <tr>
-                  <td><%= u.id %></td>
+                  <td><%= idx + 1 %></td>
                   <td class="fw-semibold"><%= u.name %></td>
                   <td><%= u.email %></td>
                   <td><%= u.phone || '-' %></td>
@@ -121,7 +121,7 @@
           <table class="table table-hover mb-0">
             <thead class="table-light">
               <tr>
-                <th>ID</th>
+                <th>No.</th>
                 <th>Nama</th>
                 <th>Pemilik</th>
                 <th>Kota</th>
@@ -133,9 +133,9 @@
               </tr>
             </thead>
             <tbody>
-              <% kosList.forEach(k => { %>
+              <% kosList.forEach((k, idx) => { %>
                 <tr>
-                  <td><%= k.id %></td>
+                  <td><%= idx + 1 %></td>
                   <td class="fw-semibold"><%= k.name %></td>
                   <td><%= k.owner_name %></td>
                   <td><%= k.city %></td>
@@ -176,7 +176,7 @@
           <table class="table table-hover mb-0">
             <thead class="table-light">
               <tr>
-                <th>ID</th>
+                <th>No.</th>
                 <th>User</th>
                 <th>Kos</th>
                 <th>Rating</th>
@@ -186,9 +186,9 @@
               </tr>
             </thead>
             <tbody>
-              <% reviews.forEach(r => { %>
+              <% reviews.forEach((r, idx) => { %>
                 <tr>
-                  <td><%= r.id %></td>
+                  <td><%= idx + 1 %></td>
                   <td class="fw-semibold"><%= r.user_name %></td>
                   <td><%= r.kos_name %></td>
                   <td>
