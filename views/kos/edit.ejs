@@ -48,15 +48,25 @@
                        value="<%= kos.rooms_available %>" min="0">
               </div>
 
-              <div class="col-md-4">
-                <label for="latitude" class="form-label fw-semibold">Latitude (opsional)</label>
-                <input type="text" class="form-control" id="latitude" name="latitude"
-                       value="<%= kos.latitude || '' %>" placeholder="-5.147665">
+              <div class="col-12">
+                <label for="gmaps_link" class="form-label fw-semibold">Link Google Maps (opsional)</label>
+                <div class="input-group">
+                  <input type="text" class="form-control" id="gmaps_link"
+                         placeholder="Paste link Google Maps di sini">
+                  <button type="button" class="btn btn-outline-secondary" id="parseGmaps">Ambil Koordinat</button>
+                </div>
               </div>
-              <div class="col-md-4">
-                <label for="longitude" class="form-label fw-semibold">Longitude (opsional)</label>
-                <input type="text" class="form-control" id="longitude" name="longitude"
-                       value="<%= kos.longitude || '' %>" placeholder="119.432732">
+
+              <div class="col-12">
+                <label class="form-label fw-semibold">Pilih Lokasi di Peta</label>
+                <div id="mapPicker" style="height: 320px; border-radius: 12px; overflow: hidden;" class="border"></div>
+                <small class="text-muted">Klik pada peta untuk menandai lokasi kos.</small>
+              </div>
+
+              <input type="hidden" id="latitude" name="latitude" value="<%= kos.latitude || '' %>">
+              <input type="hidden" id="longitude" name="longitude" value="<%= kos.longitude || '' %>">
+              <div class="col-12">
+                <small class="text-muted">Koordinat: <span id="coordDisplay"><%= (kos.latitude && kos.longitude) ? (kos.latitude + ', ' + kos.longitude) : '-' %></span></small>
               </div>
 
               <div class="col-md-4">
@@ -123,4 +133,41 @@
   </div>
 </div>
 
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  (function() {
+    const initLat = <%= kos.latitude ? kos.latitude : -5.147665 %>;
+    const initLng = <%= kos.longitude ? kos.longitude : 119.432732 %>;
+    const map = L.map('mapPicker').setView([initLat, initLng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+    let marker = null;
+    if (<%= (kos.latitude && kos.longitude) ? 'true' : 'false' %>) {
+      marker = L.marker([initLat, initLng]).addTo(map);
+    }
+    function setCoord(lat, lng) {
+      document.getElementById('latitude').value = lat.toFixed(7);
+      document.getElementById('longitude').value = lng.toFixed(7);
+      document.getElementById('coordDisplay').textContent = lat.toFixed(7) + ', ' + lng.toFixed(7);
+      if (marker) marker.setLatLng([lat, lng]);
+      else marker = L.marker([lat, lng]).addTo(map);
+    }
+    map.on('click', (e) => setCoord(e.latlng.lat, e.latlng.lng));
+    document.getElementById('parseGmaps').addEventListener('click', () => {
+      const link = document.getElementById('gmaps_link').value.trim();
+      let m = link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = link.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = link.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (m) {
+        const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+        setCoord(lat, lng);
+        map.setView([lat, lng], 16);
+      } else {
+        alert('Koordinat tidak ditemukan di link. Coba klik langsung pada peta.');
+      }
+    });
+  })();
+</script>
 <%- include('../partials/footer') %>
