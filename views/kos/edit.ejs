@@ -1,4 +1,4 @@
-<%- include('../partials/header') %>
+﻿<%- include('../partials/header') %>
 
 <div class="container py-5">
   <div class="row justify-content-center">
@@ -51,8 +51,7 @@
               <div class="col-12">
                 <label for="gmaps_link" class="form-label fw-semibold">Link Google Maps (opsional)</label>
                 <div class="input-group">
-                  <input type="text" class="form-control" id="gmaps_link" name="gmaps_link"
-                         value="<%= kos.gmaps_link || '' %>"
+                  <input type="text" class="form-control" id="gmaps_link"
                          placeholder="Paste link Google Maps di sini">
                   <button type="button" class="btn btn-outline-secondary" id="parseGmaps">Ambil Koordinat</button>
                 </div>
@@ -61,7 +60,7 @@
               <input type="hidden" id="latitude" name="latitude" value="<%= kos.latitude || '' %>">
               <input type="hidden" id="longitude" name="longitude" value="<%= kos.longitude || '' %>">
               <div class="col-12">
-                <small class="text-muted">Koordinat saat ini: <span id="coordDisplay"><%= (kos.latitude && kos.longitude) ? (kos.latitude + ', ' + kos.longitude) : '-' %></span>. Koordinat akan diperbarui otomatis saat disimpan.</small>
+                <small class="text-muted">Koordinat saat ini: <span id="coordDisplay"><%= (kos.latitude && kos.longitude) ? (kos.latitude + ', ' + kos.longitude) : '-' %></span></small>
               </div>
 
               <div class="col-md-4">
@@ -91,6 +90,19 @@
                       </div>
                     </div>
                   <% }) %>
+                   <% (kos.facilities || []).forEach(f => { %>
+                     <% if (!facilityOptions.includes(f)) { %>
+                       <div class="col-6 col-md-3">
+                         <div class="form-check d-flex align-items-center">
+                           <input class="form-check-input" type="checkbox" name="facilities" value="<%= f %>"
+                                  id="fac-<%= f.replace(/\s/g, '') %>" checked>
+                           <label class="form-check-label small me-1" for="fac-<%= f.replace(/\s/g, '') %>"><%= f %></label>
+                           <button type="button" class="btn btn-sm btn-link text-danger p-0"
+                                   onclick="this.closest('.col-6').remove()">×</button>
+                         </div>
+                       </div>
+                     <% } %>
+                   <% }) %>
                 </div>
               </div>
 
@@ -103,7 +115,6 @@
                 </div>
                 <small class="text-muted">Fasilitas saat ini: <%= (kos.facilities || []).join(', ') %></small>
               </div>
-              <input type="hidden" id="custom_facilities" name="custom_facilities">
 
               <div class="col-12">
                 <label for="rules" class="form-label fw-semibold">Peraturan Kos</label>
@@ -146,27 +157,15 @@
       document.getElementById('longitude').value = lng.toFixed(7);
       document.getElementById('coordDisplay').textContent = lat.toFixed(7) + ', ' + lng.toFixed(7);
     }
-    document.getElementById('parseGmaps').addEventListener('click', async () => {
-      const val = document.getElementById('gmaps_link').value.trim();
-      const parts = val.split(/[,\s]+/).filter(Boolean);
-      if (parts.length >= 2 && !isNaN(parts[0]) && !isNaN(parts[1])) {
-        setCoord(parseFloat(parts[0]), parseFloat(parts[1]));
-        return;
-      }
-      try {
-        const resp = await fetch('/kos/parse-gmaps', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ url: val })
-        });
-        const data = await resp.json();
-        if (data.ok) {
-          setCoord(data.lat, data.lng);
-        } else {
-          alert('Koordinat tidak ditemukan. Paste link GMaps valid atau ketik koordinat manual: -5.147665, 119.432732');
-        }
-      } catch (e) {
-        alert('Gagal memproses link. Coba lagi atau ketik koordinat manual.');
+    document.getElementById('parseGmaps').addEventListener('click', () => {
+      const link = document.getElementById('gmaps_link').value.trim();
+      let m = link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = link.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (!m) m = link.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      if (m) {
+        setCoord(parseFloat(m[1]), parseFloat(m[2]));
+      } else {
+        alert('Koordinat tidak ditemukan di link. Pastikan link Google Maps berisi koordinat.');
       }
     });
   })();
@@ -176,8 +175,6 @@
     const grid = document.querySelector('.row.g-2');
     const input = document.getElementById('customFacilityInput');
     const btn = document.getElementById('addFacilityBtn');
-    const hidden = document.getElementById('custom_facilities');
-    const added = [];
     function addFacility(name) {
       name = name.trim();
       if (!name) return;
@@ -203,22 +200,16 @@
       del.className = 'btn btn-sm btn-link text-danger p-0 ms-1';
       del.innerHTML = '&times;';
       del.title = 'Hapus';
-      del.addEventListener('click', () => {
-        col.remove();
-        const i = added.indexOf(name);
-        if (i > -1) added.splice(i, 1);
-        if (hidden) hidden.value = added.join(', ');
-      });
+      del.addEventListener('click', () => col.remove());
       wrap.appendChild(cb);
       wrap.appendChild(label);
       wrap.appendChild(del);
       col.appendChild(wrap);
       if (grid) grid.appendChild(col);
-      added.push(name);
-      if (hidden) hidden.value = added.join(', ');
     }
     if (btn) btn.addEventListener('click', () => { addFacility(input.value); input.value = ''; });
     if (input) input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addFacility(input.value); input.value = ''; } });
   })();
 </script>
 <%- include('../partials/footer') %>
+
