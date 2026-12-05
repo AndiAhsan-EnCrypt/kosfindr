@@ -27,7 +27,7 @@
               <td><%= b.guest_contact %></td>
               <td><%= b.rooms_count %></td>
               <td><%= b.duration_count %> <%= b.duration_type %></td>
-              <td><%= b.start_date ? b.start_date.toISOString().slice(0,10) : '' %> s/d <%= b.end_date ? b.end_date.toISOString().slice(0,10) : '' %></td>
+              <td><%= b.start_date ? String(b.start_date).slice(0,10) : '' %> s/d <%= b.end_date ? String(b.end_date).slice(0,10) : '' %></td>
               <td>Rp <%= Number(b.total_price).toLocaleString('id-ID') %></td>
               <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span></td>
               <td>

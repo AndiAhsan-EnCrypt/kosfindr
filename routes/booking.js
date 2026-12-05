@@ -2,18 +2,25 @@ const express = require('express');
 const router = express.Router();
 const Booking = require('../models/Booking');
 const Kos = require('../models/Kos');
-const { isAuthenticated } = require('../middleware/auth');
+const { isAuthenticated, isPemilik } = require('../middleware/auth');
+
+function formatLocalDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
 
 function addMonths(dateStr, months) {
   const d = new Date(dateStr + 'T00:00:00');
   d.setMonth(d.getMonth() + months);
-  return d.toISOString().slice(0, 10);
+  return formatLocalDate(d);
 }
 
 function addYears(dateStr, years) {
   const d = new Date(dateStr + 'T00:00:00');
   d.setFullYear(d.getFullYear() + years);
-  return d.toISOString().slice(0, 10);
+  return formatLocalDate(d);
 }
 
 // POST /booking
@@ -80,7 +87,13 @@ router.get('/my', isAuthenticated, async (req, res) => {
   try {
     const db = require('../config/database');
     const [rows] = await db.query(
-      `SELECT b.*, k.name AS kos_name, k.city FROM bookings b JOIN kos k ON b.kos_id = k.id WHERE b.user_id = ? ORDER BY b.created_at DESC`,
+      `SELECT b.id, b.kos_id, b.rooms_count, b.duration_type, b.duration_count,
+              DATE_FORMAT(b.start_date, '%Y-%m-%d') AS start_date,
+              DATE_FORMAT(b.end_date, '%Y-%m-%d') AS end_date,
+              b.total_price, b.status, b.created_at,
+              k.name AS kos_name, k.city
+       FROM bookings b JOIN kos k ON b.kos_id = k.id
+       WHERE b.user_id = ? ORDER BY b.created_at DESC`,
       [req.session.user.id]
     );
     res.render('booking/my', { title: 'Booking Saya', bookings: rows });
@@ -88,6 +101,47 @@ router.get('/my', isAuthenticated, async (req, res) => {
     console.error(err);
     req.flash('error', 'Gagal memuat booking.');
     res.redirect('/');
+  }
+});
+
+// GET /booking/owner - booking untuk kos milik pemilik
+router.get('/owner', isPemilik, async (req, res) => {
+  try {
+    const bookings = await Booking.getByOwnerUserId(req.session.user.id);
+    res.render('booking/owner', { title: 'Booking Kos Saya', bookings });
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal memuat booking.');
+    res.redirect('/');
+  }
+});
+
+// POST /booking/owner/:id/status
+router.post('/owner/:id/status', isPemilik, async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      req.flash('error', 'Booking tidak ditemukan.');
+      return res.redirect('/booking/owner');
+    }
+    const kos = await Kos.findById(booking.kos_id);
+    const isAdmin = req.session.user.role === 'admin';
+    if (!isAdmin && (!kos || kos.user_id !== req.session.user.id)) {
+      req.flash('error', 'Akses ditolak.');
+      return res.redirect('/booking/owner');
+    }
+    const { status } = req.body;
+    if (!['approved', 'rejected', 'cancelled'].includes(status)) {
+      req.flash('error', 'Status tidak valid.');
+      return res.redirect('/booking/owner');
+    }
+    await Booking.updateStatus(req.params.id, status);
+    req.flash('success', 'Status booking diperbarui.');
+    res.redirect('/booking/owner');
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal update status.');
+    res.redirect('/booking/owner');
   }
 });
 

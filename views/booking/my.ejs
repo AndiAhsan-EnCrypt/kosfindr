@@ -22,7 +22,7 @@
               <td><a href="/kos/<%= b.kos_id %>"><%= b.kos_name %></a><br><small class="text-muted"><%= b.city %></small></td>
               <td><%= b.rooms_count %></td>
               <td><%= b.duration_count %> <%= b.duration_type %></td>
-              <td><%= b.start_date.toISOString().slice(0,10) %> s/d <%= b.end_date.toISOString().slice(0,10) %></td>
+              <td><%= String(b.start_date).slice(0,10) %> s/d <%= String(b.end_date).slice(0,10) %></td>
               <td>Rp <%= Number(b.total_price).toLocaleString('id-ID') %></td>
               <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span></td>
             </tr>

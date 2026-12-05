@@ -255,7 +255,7 @@
           </div>
 
           <% if (user && (user.id === kos.user_id || user.role === 'admin')) { %>
-            <a href="/admin/bookings" class="btn btn-outline-dark w-100 rounded-pill fw-semibold mb-2">
+            <a href="<%= user.role === 'admin' ? '/admin/bookings' : '/booking/owner' %>" class="btn btn-outline-dark w-100 rounded-pill fw-semibold mb-2">
               <i class="bi bi-calendar-check me-1"></i>Lihat Booking
             </a>
           <% } %>

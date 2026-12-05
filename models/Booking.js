@@ -43,7 +43,12 @@ const Booking = {
 
   async getByKosId(kosId) {
     const [rows] = await db.query(
-      `SELECT b.*, u.name AS user_name
+      `SELECT b.id, b.kos_id, b.user_id, b.guest_name, b.guest_contact, b.rooms_count,
+              b.duration_type, b.duration_count,
+              DATE_FORMAT(b.start_date, '%Y-%m-%d') AS start_date,
+              DATE_FORMAT(b.end_date, '%Y-%m-%d') AS end_date,
+              b.total_price, b.status, b.notes, b.created_at,
+              u.name AS user_name
        FROM bookings b
        LEFT JOIN users u ON b.user_id = u.id
        WHERE b.kos_id = ?
@@ -67,7 +72,12 @@ const Booking = {
 
   async getAll() {
     const [rows] = await db.query(
-      `SELECT b.*, k.name AS kos_name, k.user_id AS owner_id
+      `SELECT b.id, b.kos_id, b.user_id, b.guest_name, b.guest_contact, b.rooms_count,
+              b.duration_type, b.duration_count,
+              DATE_FORMAT(b.start_date, '%Y-%m-%d') AS start_date,
+              DATE_FORMAT(b.end_date, '%Y-%m-%d') AS end_date,
+              b.total_price, b.status, b.notes, b.created_at,
+              k.name AS kos_name, k.user_id AS owner_id
        FROM bookings b
        JOIN kos k ON b.kos_id = k.id
        ORDER BY b.created_at DESC`
