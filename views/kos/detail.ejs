@@ -254,11 +254,6 @@
             </div>
           </div>
 
-          <% if (user && (user.id === kos.user_id || user.role === 'admin')) { %>
-            <a href="<%= user.role === 'admin' ? '/admin/bookings' : '/booking/owner' %>" class="btn btn-outline-dark w-100 rounded-pill fw-semibold mb-2">
-              <i class="bi bi-calendar-check me-1"></i>Lihat Booking
-            </a>
-          <% } %>
           <% if (kos.owner_phone) { %>
             <a href="https://wa.me/62<%= kos.owner_phone.replace(/^0/, '') %>" target="_blank"
                class="btn btn-success w-100 rounded-pill fw-semibold mb-2">
@@ -271,64 +266,70 @@
             </a>
           <% } %>
 
-          <% if (user && user.role !== 'pemilik' && user.role !== 'admin') { %>
-            <hr>
-            <h6 class="fw-bold mb-2"><i class="bi bi-calendar-plus me-1"></i>Booking Kamar</h6>
-            <form action="/booking" method="POST" id="bookingForm" class="small">
-              <input type="hidden" name="kos_id" value="<%= kos.id %>">
-              <div class="mb-2">
-                <label class="form-label">Nama</label>
-                <input type="text" name="guest_name" class="form-control form-control-sm" value="<%= user.name %>" required>
+          <hr>
+          <h6 class="fw-bold mb-2"><i class="bi bi-calculator me-1"></i>Simulasi Sewa</h6>
+          <div class="small">
+            <div class="d-flex justify-content-between mb-2">
+              <span class="text-muted">Harga per kamar / bulan</span>
+              <strong>Rp <%= Number(kos.price_monthly || 0).toLocaleString('id-ID') %></strong>
+            </div>
+            <div class="mb-2">
+              <label class="form-label mb-1">Jumlah kamar</label>
+              <input type="number" id="simRooms" class="form-control form-control-sm"
+                     min="1" max="<%= Math.max(1, Number(kos.rooms_available) || 0) %>"
+                     value="<%= Number(kos.rooms_available) > 0 ? 1 : 0 %>">
+            </div>
+            <div class="mb-2">
+              <label class="form-label mb-1">Durasi</label>
+              <div class="input-group input-group-sm">
+                <input type="number" id="simDur" class="form-control" min="1" value="1">
+                <select id="simType" class="form-select">
+                  <option value="bulan">Bulan</option>
+                  <option value="tahun">Tahun</option>
+                </select>
               </div>
-              <div class="mb-2">
-                <label class="form-label">Kontak (WA/HP)</label>
-                <input type="text" name="guest_contact" class="form-control form-control-sm" value="<%= user.phone || '' %>" required>
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Jumlah kamar</label>
-                <input type="number" name="rooms_count" id="bkRooms" class="form-control form-control-sm" min="1" max="<%= kos.rooms_available %>" value="1" required>
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Durasi</label>
-                <div class="input-group input-group-sm">
-                  <input type="number" name="duration_count" id="bkDur" class="form-control" min="1" value="1" required>
-                  <select name="duration_type" id="bkType" class="form-select">
-                    <option value="bulan">Bulan</option>
-                    <option value="tahun">Tahun</option>
-                  </select>
-                </div>
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Tanggal mulai</label>
-                <input type="date" name="start_date" id="bkStart" class="form-control form-control-sm" required>
-              </div>
-              <div class="mb-2">
-                <label class="form-label">Catatan (opsional)</label>
-                <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
-              </div>
-              <div class="alert alert-light border small mb-2" id="bkCalc">Total: -</div>
-              <button type="submit" class="btn btn-primary w-100 rounded-pill btn-sm">Ajukan Booking</button>
-            </form>
-            <script>
-              (function(){
-                var priceMonthly = <%= Number(kos.price_monthly) || 0 %>;
-                var maxRooms = <%= Number(kos.rooms_available) || 0 %>;
-                function calc(){
-                  var rooms = parseInt(document.getElementById('bkRooms').value) || 0;
-                  var dur = parseInt(document.getElementById('bkDur').value) || 0;
-                  var type = document.getElementById('bkType').value;
-                  var months = type==='tahun' ? dur*12 : dur;
-                  var total = priceMonthly * rooms * months;
-                  document.getElementById('bkCalc').textContent = 'Total: Rp ' + new Intl.NumberFormat('id-ID').format(total) + ' ('+rooms+' kamar × '+months+' bulan)';
+            </div>
+            <div class="alert alert-light border small mb-2" id="simCalc">-</div>
+            <div class="text-muted">
+              Sisa kamar: <strong id="simRemain"><%= Number(kos.rooms_available) || 0 %></strong>
+              dari <strong><%= Number(kos.rooms_available) || 0 %></strong> kamar
+            </div>
+          </div>
+          <script>
+            (function(){
+              var priceMonthly = <%= Number(kos.price_monthly) || 0 %>;
+              var maxRooms = <%= Number(kos.rooms_available) || 0 %>;
+              function calc(){
+                var roomsEl = document.getElementById('simRooms');
+                var durEl = document.getElementById('simDur');
+                var typeEl = document.getElementById('simType');
+                if (maxRooms <= 0) {
+                  roomsEl.value = 0;
+                  document.getElementById('simCalc').innerHTML =
+                    '<div class="fw-semibold text-danger">Kamar sedang penuh</div>';
+                  document.getElementById('simRemain').textContent = '0';
+                  return;
                 }
-                ['bkRooms','bkDur','bkType'].forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('input',calc); if(el) el.addEventListener('change',calc); });
-                calc();
-              })();
-            </script>
-          <% } else if (!user) { %>
-            <hr>
-            <a href="/login" class="btn btn-outline-primary w-100 rounded-pill">Login untuk Booking</a>
-          <% } %>
+                var rooms = parseInt(roomsEl.value) || 1;
+                var dur = parseInt(durEl.value) || 1;
+                if (rooms < 1) { rooms = 1; roomsEl.value = 1; }
+                if (rooms > maxRooms) { rooms = maxRooms; roomsEl.value = maxRooms; }
+                if (dur < 1) { dur = 1; durEl.value = 1; }
+                var months = typeEl.value === 'tahun' ? dur * 12 : dur;
+                var total = priceMonthly * rooms * months;
+                var remain = Math.max(0, maxRooms - rooms);
+                document.getElementById('simCalc').innerHTML =
+                  '<div class="fw-semibold">Total: Rp ' + new Intl.NumberFormat('id-ID').format(total) + '</div>' +
+                  '<div class="text-muted">' + rooms + ' kamar × ' + months + ' bulan</div>';
+                document.getElementById('simRemain').textContent = remain;
+              }
+              ['simRooms','simDur','simType'].forEach(function(id){
+                var el = document.getElementById(id);
+                if (el) { el.addEventListener('input', calc); el.addEventListener('change', calc); }
+              });
+              calc();
+            })();
+          </script>
         </div>
       </div>
     </div>

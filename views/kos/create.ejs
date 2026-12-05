@@ -28,7 +28,7 @@
               </div>
 
               <div class="col-md-4">
-                <label for="price_monthly" class="form-label fw-semibold">Harga / Bulan (Rp) *</label>
+                <label for="price_monthly" class="form-label fw-semibold">Harga Sewa / Kamar / Bulan (Rp) *</label>
                 <input type="number" class="form-control" id="price_monthly" name="price_monthly"
                        placeholder="850000" required min="0">
               </div>
@@ -46,6 +46,10 @@
                 <label for="rooms_available" class="form-label fw-semibold">Kamar Tersedia</label>
                 <input type="number" class="form-control" id="rooms_available" name="rooms_available"
                        placeholder="5" min="0" value="1">
+              </div>
+
+              <div class="col-12">
+                <div class="alert alert-light border small mb-0" id="rentSummary">-</div>
               </div>
 
               <div class="col-12">
@@ -159,6 +163,27 @@
         alert('Gagal memproses link. Coba lagi atau ketik koordinat manual.');
       }
     });
+  })();
+</script>
+<script>
+  (function() {
+    var priceEl = document.getElementById('price_monthly');
+    var roomsEl = document.getElementById('rooms_available');
+    var summary = document.getElementById('rentSummary');
+    function updateSummary() {
+      if (!summary) return;
+      var price = parseInt(priceEl.value) || 0;
+      var rooms = parseInt(roomsEl.value) || 0;
+      var total = price * rooms;
+      summary.innerHTML =
+        'Harga sewa: <strong>Rp ' + new Intl.NumberFormat('id-ID').format(price) + '</strong> / kamar / bulan' +
+        '<br>Jika semua <strong>' + rooms + '</strong> kamar terisi: <strong>Rp ' +
+        new Intl.NumberFormat('id-ID').format(total) + '</strong> / bulan';
+    }
+    [priceEl, roomsEl].forEach(function(el) {
+      if (el) { el.addEventListener('input', updateSummary); el.addEventListener('change', updateSummary); }
+    });
+    updateSummary();
   })();
 </script>
 <script>
