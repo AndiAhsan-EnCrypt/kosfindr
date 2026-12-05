@@ -63,7 +63,7 @@ const Booking = {
 
   async getByOwnerUserId(userId) {
     const [rows] = await db.query(
-      `SELECT b.*, k.name AS kos_name, k.address, k.city
+      `SELECT b.*, k.name AS kos_name, k.address, k.city, k.rooms_available AS kos_rooms_available
        FROM bookings b
        JOIN kos k ON b.kos_id = k.id
        WHERE k.user_id = ?
@@ -80,7 +80,7 @@ const Booking = {
               DATE_FORMAT(b.start_date, '%Y-%m-%d') AS start_date,
               DATE_FORMAT(b.end_date, '%Y-%m-%d') AS end_date,
               b.total_price, b.dp_amount, b.payment_proof, b.dp_confirmed, b.status, b.notes, b.created_at,
-              k.name AS kos_name, k.user_id AS owner_id
+              k.name AS kos_name, k.user_id AS owner_id, k.rooms_available AS kos_rooms_available
        FROM bookings b
        JOIN kos k ON b.kos_id = k.id
        ORDER BY b.created_at DESC`

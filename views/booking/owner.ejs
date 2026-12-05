@@ -9,6 +9,7 @@
           <th>Tamu</th>
           <th>Kontak</th>
           <th>Kamar</th>
+          <th>Sisa Kamar</th>
           <th>Durasi</th>
           <th>Tanggal</th>
           <th>Total</th>
@@ -19,7 +20,7 @@
       </thead>
       <tbody>
         <% if (!bookings || bookings.length === 0) { %>
-          <tr><td colspan="10" class="text-center text-muted">Belum ada booking.</td></tr>
+          <tr><td colspan="11" class="text-center text-muted">Belum ada booking.</td></tr>
         <% } else { %>
           <% bookings.forEach(b => { %>
             <tr>
@@ -27,6 +28,7 @@
               <td><%= b.guest_name %></td>
               <td><%= b.guest_contact %></td>
               <td><%= b.rooms_count %></td>
+              <td><span class="badge bg-<%= b.kos_rooms_available > 0 ? 'success' : 'danger' %>"><%= b.kos_rooms_available %></span></td>
               <td><%= b.duration_count %> <%= b.duration_type %></td>
               <td><%= String(b.start_date).slice(0,10) %> s/d <%= String(b.end_date).slice(0,10) %></td>
               <td>Rp <%= Number(b.total_price).toLocaleString('id-ID') %></td>

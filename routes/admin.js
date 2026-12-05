@@ -105,8 +105,14 @@ router.post('/bookings/:id/status', isAdmin, async (req, res) => {
       req.flash('error', 'Status tidak valid.');
       return res.redirect('/admin/bookings');
     }
+    const booking = await Booking.findById(req.params.id);
     await Booking.updateStatus(req.params.id, status);
-    req.flash('success', 'Status booking diperbarui.');
+    if (status === 'approved' && booking) {
+      const updated = await Kos.findById(booking.kos_id);
+      req.flash('success', `Booking disetujui. Sisa kamar ${updated ? updated.name : 'kos'}: ${updated ? updated.rooms_available : '-'}.`);
+    } else {
+      req.flash('success', 'Status booking diperbarui.');
+    }
     res.redirect('/admin/bookings');
   } catch (err) {
     console.error(err);

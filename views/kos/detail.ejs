@@ -231,7 +231,15 @@
             </div>
             <div class="d-flex align-items-center mb-2">
               <i class="bi bi-door-open text-success me-2"></i>
-              <span><%= kos.rooms_available %> kamar tersedia</span>
+              <span>
+                <strong><%= kos.rooms_available %></strong> kamar tersedia
+                <% if (Number(kos.booked_rooms) > 0) { %>
+                  <span class="text-muted small">
+                    (dari <%= Number(kos.rooms_available) + Number(kos.booked_rooms) %> kamar,
+                    <%= kos.booked_rooms %> sudah tersewa)
+                  </span>
+                <% } %>
+              </span>
             </div>
             <div class="d-flex align-items-center mb-2">
               <i class="bi bi-star-fill text-warning me-2"></i>
@@ -304,7 +312,7 @@
             </div>
             <div class="text-muted mb-2">
               Sisa kamar: <strong id="simRemain"><%= Number(kos.rooms_available) || 0 %></strong>
-              dari <strong><%= Number(kos.rooms_available) || 0 %></strong> kamar
+              dari <strong><%= (Number(kos.rooms_available) || 0) + (Number(kos.booked_rooms) || 0) %></strong> kamar
             </div>
 
             <% if (user && user.role !== 'pemilik' && user.role !== 'admin') { %>

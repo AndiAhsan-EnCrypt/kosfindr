@@ -81,7 +81,9 @@ class Kos {
     const [rows] = await db.query(`
       SELECT k.*, u.name as owner_name, u.phone as owner_phone, u.email as owner_email,
         COALESCE(AVG(r.rating), 0) as avg_rating,
-        COUNT(DISTINCT r.id) as total_reviews
+        COUNT(DISTINCT r.id) as total_reviews,
+        (SELECT COALESCE(SUM(b.rooms_count), 0) FROM bookings b
+          WHERE b.kos_id = k.id AND b.status = 'approved') as booked_rooms
       FROM kos k
       JOIN users u ON k.user_id = u.id
       LEFT JOIN reviews r ON k.id = r.kos_id

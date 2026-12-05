@@ -171,7 +171,12 @@ router.post('/owner/:id/status', isPemilik, async (req, res) => {
       return res.redirect('/booking/owner');
     }
     await Booking.updateStatus(req.params.id, status);
-    req.flash('success', 'Status booking diperbarui.');
+    if (status === 'approved') {
+      const updated = await Kos.findById(booking.kos_id);
+      req.flash('success', `Booking disetujui. Sisa kamar ${updated ? updated.name : 'kos'}: ${updated ? updated.rooms_available : '-'}.`);
+    } else {
+      req.flash('success', 'Status booking diperbarui.');
+    }
     res.redirect('/booking/owner');
   } catch (err) {
     console.error(err);
