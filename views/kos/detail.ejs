@@ -81,31 +81,29 @@
         <div class="card-body p-4">
           <h4 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill me-2 text-danger"></i>Lokasi</h4>
           <p class="text-muted mb-3"><%= kos.address %>, <%= kos.city %></p>
-          <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-          <div id="kosMapDetail" class="rounded overflow-hidden" style="height: 380px;"></div>
-          <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-          <script>
-            (function() {
-              const lat = <%= (kos.latitude && kos.longitude) ? Number(kos.latitude) : 'null' %>;
-              const lng = <%= (kos.latitude && kos.longitude) ? Number(kos.longitude) : 'null' %>;
-              const addr = <%- JSON.stringify((kos.address || '') + ', ' + (kos.city || '')) %>;
-              const mapEl = document.getElementById('kosMapDetail');
-              if (!mapEl) return;
-              const hasCoords = lat !== null && lng !== null && !isNaN(lat) && !isNaN(lng);
-              const center = hasCoords ? [lat, lng] : [-2.5489, 118.0149]; // Indonesia center fallback
-              const zoom = hasCoords ? 15 : 5;
-              const map = L.map('kosMapDetail').setView(center, zoom);
-              L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                maxZoom: 19,
-                attribution: '&copy; OpenStreetMap contributors'
-              }).addTo(map);
-              if (hasCoords) {
-                L.marker([lat, lng]).addTo(map).bindPopup(addr || 'Lokasi Kos').openPopup();
-              } else {
-                mapEl.innerHTML = '<div class="d-flex align-items-center justify-content-center h-100 text-muted bg-light">Lokasi belum tersedia di peta.</div>';
-              }
-            })();
-          </script>
+          <% let embedSrc;
+             if (kos.latitude && kos.longitude) {
+               embedSrc = 'https://maps.google.com/maps?q=' + encodeURIComponent(kos.latitude + ',' + kos.longitude) + '&output=embed';
+             } else {
+               embedSrc = 'https://maps.google.com/maps?q=' + encodeURIComponent(kos.address + ', ' + kos.city) + '&output=embed';
+             }
+          %>
+          <div class="ratio ratio-16x9 mb-3 rounded overflow-hidden">
+            <iframe
+              src="<%= embedSrc %>"
+              style="border:0;" allowfullscreen="" loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"></iframe>
+          </div>
+          <% if (kos.gmaps_link) { %>
+            <a href="<%= kos.gmaps_link %>" target="_blank" class="btn btn-outline-primary rounded-pill me-2">
+              <i class="bi bi-map me-1"></i>Buka di Google Maps
+            </a>
+          <% } else { %>
+            <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(kos.address + ', ' + kos.city) %>"
+               target="_blank" class="btn btn-outline-primary rounded-pill">
+              <i class="bi bi-map me-1"></i>Buka di Google Maps
+            </a>
+          <% } %>
         </div>
       </div>
 
