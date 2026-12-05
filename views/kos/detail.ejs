@@ -88,10 +88,16 @@
                 <div class="text-muted"><%= kos.city %></div>
               </div>
               <% if (kos.latitude && kos.longitude) { %>
-                <div class="small text-muted">
-                  <i class="bi bi-crosshair me-1"></i>Koordinat: <span class="font-monospace"><%= Number(kos.latitude).toFixed(6) %>, <%= Number(kos.longitude).toFixed(6) %></span>
+                <div class="small text-muted d-flex flex-wrap align-items-center gap-2">
+                  <span><i class="bi bi-crosshair me-1"></i>Koordinat: <span class="font-monospace" id="koorText"><%= Number(kos.latitude).toFixed(6) %>, <%= Number(kos.longitude).toFixed(6) %></span></span>
+                  <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" id="btnCopyKoor">Salin koordinat</button>
                 </div>
+              <% } else { %>
+                <div class="small text-muted">Koordinat belum diatur.</div>
               <% } %>
+              <div class="mt-2 d-flex flex-wrap gap-2">
+                <button type="button" class="btn btn-sm btn-outline-primary rounded-pill" id="btnCopyAddr">Salin alamat</button>
+              </div>
             </div>
             <div class="col-12">
               <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
@@ -130,8 +136,24 @@
                     notice.addTo(map);
                   }
                 })();
+                (function() {
+                  var btnK = document.getElementById('btnCopyKoor');
+                  var btnA = document.getElementById('btnCopyAddr');
+                  var koorText = document.getElementById('koorText') ? document.getElementById('koorText').textContent.trim() : '';
+                  var addrText = <%- JSON.stringify(((kos.address || '') + (kos.city ? (', ' + kos.city) : ''))) %>;
+                  function copyText(t, btn) {
+                    if (!t) return;
+                    if (navigator.clipboard && navigator.clipboard.writeText) {
+                      navigator.clipboard.writeText(t).then(function(){ if(btn){ btn.textContent='Tersalin'; setTimeout(function(){ btn.textContent = btn.id==='btnCopyKoor'?'Salin koordinat':'Salin alamat'; },1200); } }).catch(function(){ alert('Gagal menyalin.'); });
+                    } else {
+                      var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); if(btn){ btn.textContent='Tersalin'; setTimeout(function(){ btn.textContent = btn.id==='btnCopyKoor'?'Salin koordinat':'Salin alamat'; },1200); } }catch(e){ alert('Gagal menyalin.'); } document.body.removeChild(ta);
+                    }
+                  }
+                  if (btnK) btnK.addEventListener('click', function(){ copyText(koorText, btnK); });
+                  if (btnA) btnA.addEventListener('click', function(){ copyText(addrText, btnA); });
+                })();
               </script>
-              <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>Peta interaktif: zoom dan geser. Marker menunjukkan lokasi kos. (Aset peta dimuat dari server agar tidak diblok.)</div>
+              <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>Peta interaktif (jika tile berhasil dimuat): zoom/geser dan lihat marker. Jika peta tidak muncul karena diblok jaringan/ekstensi, gunakan <strong>Salin alamat</strong> atau <strong>Salin koordinat</strong> lalu buka di aplikasi peta.</div>
             </div>
           </div>
         </div>
