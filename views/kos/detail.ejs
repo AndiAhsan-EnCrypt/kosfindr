@@ -94,16 +94,7 @@
               style="border:0;" allowfullscreen="" loading="lazy"
               referrerpolicy="no-referrer-when-downgrade"></iframe>
           </div>
-          <% if (kos.gmaps_link) { %>
-            <a href="<%= kos.gmaps_link %>" target="_blank" class="btn btn-outline-primary rounded-pill me-2">
-              <i class="bi bi-map me-1"></i>Buka di Google Maps
-            </a>
-          <% } else { %>
-            <a href="https://www.google.com/maps/search/?api=1&query=<%= encodeURIComponent(kos.address + ', ' + kos.city) %>"
-               target="_blank" class="btn btn-outline-primary rounded-pill">
-              <i class="bi bi-map me-1"></i>Buka di Google Maps
-            </a>
-          <% } %>
+
         </div>
       </div>
 
