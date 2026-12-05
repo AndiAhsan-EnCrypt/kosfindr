@@ -49,17 +49,16 @@
               </div>
 
               <div class="col-12">
-                <label for="gmaps_link" class="form-label fw-semibold">Link Google Maps (opsional)</label>
-                <div class="input-group">
-                  <input type="text" class="form-control" id="gmaps_link" name="gmaps_link"
-                         value="<%= kos.gmaps_link || '' %>"
-                         placeholder="Paste link Google Maps di sini">
-                  <button type="button" class="btn btn-outline-secondary" id="parseGmaps">Ambil Koordinat</button>
-                </div>
+                <label class="form-label fw-semibold">Lokasi di Peta (klik untuk ubah)</label>
+                <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+                <div id="pickMap" class="rounded border" style="height: 320px;"></div>
+                <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+                <small class="text-muted">Klik pada peta untuk memindahkan penanda lokasi kos.</small>
               </div>
 
               <input type="hidden" id="latitude" name="latitude" value="<%= kos.latitude || '' %>">
               <input type="hidden" id="longitude" name="longitude" value="<%= kos.longitude || '' %>">
+              <input type="hidden" id="gmaps_link" name="gmaps_link" value="<%= kos.gmaps_link || '' %>">
               <div class="col-12">
                 <small class="text-muted">Koordinat saat ini: <span id="coordDisplay"><%= (kos.latitude && kos.longitude) ? (kos.latitude + ', ' + kos.longitude) : '-' %></span></small>
               </div>
@@ -157,17 +156,27 @@
       document.getElementById('latitude').value = lat.toFixed(7);
       document.getElementById('longitude').value = lng.toFixed(7);
       document.getElementById('coordDisplay').textContent = lat.toFixed(7) + ', ' + lng.toFixed(7);
+      const g = document.getElementById('gmaps_link');
+      if (g) g.value = 'https://www.google.com/maps?q=' + lat.toFixed(7) + ',' + lng.toFixed(7);
     }
-    document.getElementById('parseGmaps').addEventListener('click', () => {
-      const link = document.getElementById('gmaps_link').value.trim();
-      let m = link.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (!m) m = link.match(/[?&]q=(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (!m) m = link.match(/ll=(-?\d+\.\d+),(-?\d+\.\d+)/);
-      if (m) {
-        setCoord(parseFloat(m[1]), parseFloat(m[2]));
-      } else {
-        alert('Koordinat tidak ditemukan di link. Pastikan link Google Maps berisi koordinat.');
-      }
+    const latInput = document.getElementById('latitude').value;
+    const lngInput = document.getElementById('longitude').value;
+    const has = latInput && lngInput && !isNaN(parseFloat(latInput)) && !isNaN(parseFloat(lngInput));
+    const center = has ? [parseFloat(latInput), parseFloat(lngInput)] : [-2.5489, 118.0149];
+    const zoom = has ? 15 : 5;
+    const map = L.map('pickMap').setView(center, zoom);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    let marker = null;
+    if (has) marker = L.marker(center).addTo(map);
+    map.on('click', function(e) {
+      const lat = e.latlng.lat;
+      const lng = e.latlng.lng;
+      setCoord(lat, lng);
+      if (marker) marker.setLatLng(e.latlng);
+      else marker = L.marker(e.latlng).addTo(map);
     });
   })();
 </script>
