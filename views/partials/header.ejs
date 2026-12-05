@@ -51,7 +51,11 @@
             <li class="nav-item">
               <a class="nav-link" href="/kos/favorites"><i class="bi bi-heart me-1"></i>Favorit</a>
             </li>
-            <% if (user.role === 'pemilik' || user.role === 'admin') { %>
+            <% if (user.role === 'admin') { %>
+              <li class="nav-item">
+                <a class="nav-link" href="/admin/bookings"><i class="bi bi-calendar-check me-1"></i>Booking</a>
+              </li>
+            <% } else if (user.role === 'pemilik') { %>
               <li class="nav-item">
                 <a class="nav-link" href="/booking/owner"><i class="bi bi-calendar-check me-1"></i>Booking</a>
               </li>
