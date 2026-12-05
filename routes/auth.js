@@ -1,11 +1,68 @@
 const express = require('express');
 const router = express.Router();
+const crypto = require('crypto');
 const User = require('../models/User');
 const { isGuest, isAuthenticated } = require('../middleware/auth');
 const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
-const { sendMail } = require('../config/mailer');
+const { sendMail, isMailerConfigured } = require('../config/mailer');
+
+const ALLOWED_DOMAINS = ['gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.id', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'mac.com', 'protonmail.com', 'proton.me', 'aol.com', 'gmx.com', 'gmx.net', 'zoho.com', 'mail.com', 'yandex.com'];
+
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
+
+function baseUrl(req) {
+  return (process.env.APP_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
+}
+
+function googleConfigured() {
+  return !!(GOOGLE_CLIENT_ID && GOOGLE_CLIENT_SECRET);
+}
+
+function googleRedirectUri(req) {
+  return process.env.GOOGLE_REDIRECT_URI || `${baseUrl(req)}/auth/google/callback`;
+}
+
+function randomToken() {
+  return crypto.randomBytes(32).toString('hex');
+}
+
+function normalizeEmail(email) {
+  return (email || '').trim().toLowerCase();
+}
+
+function validDomain(email) {
+  const domain = normalizeEmail(email).split('@')[1] || '';
+  return ALLOWED_DOMAINS.includes(domain);
+}
+
+function verificationEmailHtml(name, link) {
+  return `
+    <h2>Halo ${name}!</h2>
+    <p>Terima kasih sudah mendaftar di <strong>KosFindr</strong>.</p>
+    <p>Klik tombol di bawah ini untuk memverifikasi email kamu:</p>
+    <p><a href="${link}" style="display:inline-block;padding:12px 24px;background:#4361ee;color:#fff;text-decoration:none;border-radius:24px;">Verifikasi Email</a></p>
+    <p>Atau buka link berikut:</p>
+    <p><a href="${link}">${link}</a></p>
+    <p>Link ini berlaku selama 24 jam.</p>
+    <br><p>Salam,<br>Tim KosFindr</p>
+  `;
+}
+
+function resetEmailHtml(name, link) {
+  return `
+    <h2>Halo ${name}!</h2>
+    <p>Kami menerima permintaan untuk mengatur ulang password akun KosFindr kamu.</p>
+    <p>Klik tombol di bawah ini untuk membuat password baru:</p>
+    <p><a href="${link}" style="display:inline-block;padding:12px 24px;background:#4361ee;color:#fff;text-decoration:none;border-radius:24px;">Reset Password</a></p>
+    <p>Atau buka link berikut:</p>
+    <p><a href="${link}">${link}</a></p>
+    <p>Link ini berlaku selama 1 jam. Abaikan email ini jika kamu tidak meminta reset password.</p>
+    <br><p>Salam,<br>Tim KosFindr</p>
+  `;
+}
 
 // Multer config untuk upload avatar
 const storage = multer.diskStorage({
@@ -35,7 +92,8 @@ router.get('/login', isGuest, (req, res) => {
 // POST /login
 router.post('/login', isGuest, async (req, res) => {
   try {
-    const { email, password } = req.body;
+    const email = normalizeEmail(req.body.email);
+    const { password } = req.body;
     const user = await User.findByEmail(email);
 
     if (!user) {
@@ -45,8 +103,17 @@ router.post('/login', isGuest, async (req, res) => {
 
     const valid = await User.verifyPassword(password, user.password);
     if (!valid) {
-      req.flash('error', 'Email atau password salah.');
+      if (user.provider === 'google') {
+        req.flash('error', 'Akun ini terdaftar via Google. Silakan masuk dengan tombol Sign in with Google.');
+      } else {
+        req.flash('error', 'Email atau password salah.');
+      }
       return res.redirect('/login');
+    }
+
+    if (!user.email_verified) {
+      req.flash('error', 'Email belum diverifikasi. Silakan cek email atau kirim ulang verifikasi.');
+      return res.redirect('/verify-email/pending?email=' + encodeURIComponent(user.email));
     }
 
     // Simpan session
@@ -75,7 +142,9 @@ router.get('/register', isGuest, (req, res) => {
 // POST /register
 router.post('/register', isGuest, async (req, res) => {
   try {
-    const { name, email, password, password_confirm, phone, role } = req.body;
+    const name = (req.body.name || '').trim();
+    const email = normalizeEmail(req.body.email);
+    const { password, password_confirm, phone, role } = req.body;
 
     // Validasi
     if (!name || !email || !password) {
@@ -91,9 +160,7 @@ router.post('/register', isGuest, async (req, res) => {
     }
 
     // Validasi domain email (harus provider resmi)
-    const allowedDomains = ['gmail.com', 'googlemail.com', 'yahoo.com', 'yahoo.co.id', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com', 'me.com', 'mac.com', 'protonmail.com', 'proton.me', 'aol.com', 'gmx.com', 'gmx.net', 'zoho.com', 'mail.com', 'yandex.com'];
-    const domain = email.split('@')[1].toLowerCase();
-    if (!allowedDomains.includes(domain)) {
+    if (!validDomain(email)) {
       req.flash('error', 'Gunakan email dari provider resmi (Gmail, Yahoo, Outlook, iCloud, dll.).');
       return res.redirect('/register');
     }
@@ -115,44 +182,357 @@ router.post('/register', isGuest, async (req, res) => {
       return res.redirect('/register');
     }
 
-    // Buat user
+    const finalRole = role === 'pemilik' ? 'pemilik' : 'mahasiswa';
+
+    // Buat user (belum terverifikasi)
     const userId = await User.create({
       name,
       email,
       password,
       phone,
-      role: role === 'pemilik' ? 'pemilik' : 'mahasiswa'
+      role: finalRole,
+      email_verified: false
     });
 
-    // Kirim email notifikasi (tidak menghalangi registrasi)
-    sendMail({
+    const token = randomToken();
+    await User.setVerificationToken(userId, token, new Date(Date.now() + 24 * 60 * 60 * 1000));
+    const verifyUrl = `${baseUrl(req)}/verify-email?token=${token}`;
+
+    const sent = await sendMail({
       to: email,
-      subject: 'Selamat Datang di KosFindr!',
-      html: `
-        <h2>Halo ${name}!</h2>
-        <p>Akun kamu di KosFindr berhasil dibuat.</p>
-        <p>Email: ${email}</p>
-        <p>Role: ${role === 'pemilik' ? 'Pemilik Kos' : 'Mahasiswa'}</p>
-        <p>Silakan login di website untuk mulai mencari / menambahkan kos.</p>
-        <br><p>Salam,<br>Tim KosFindr</p>
-      `
+      subject: 'Verifikasi Email KosFindr',
+      html: verificationEmailHtml(name, verifyUrl)
     });
 
-    // Auto login
-    req.session.user = {
-      id: userId,
-      name,
-      email,
-      role: role === 'pemilik' ? 'pemilik' : 'mahasiswa',
-      avatar: 'default-avatar.png'
-    };
+    if (!sent) {
+      // Mode development: tampilkan link verifikasi agar tetap bisa diuji tanpa SMTP
+      return res.render('auth/message', {
+        title: 'Verifikasi Email',
+        heading: 'Cek Email Kamu',
+        message: `SMTP belum dikonfigurasi. Untuk pengujian, klik link verifikasi di bawah ini. Link juga dicetak di console server.`,
+        linkUrl: verifyUrl,
+        linkText: 'Verifikasi Sekarang',
+        email
+      });
+    }
 
-    req.flash('success', 'Registrasi berhasil! Selamat datang di KosFindr.');
-    res.redirect('/');
+    res.render('auth/message', {
+      title: 'Verifikasi Email',
+      heading: 'Cek Email Kamu',
+      message: `Kami sudah mengirim link verifikasi ke ${email}. Klik link tersebut sebelum login. Cek juga folder spam.`,
+      linkUrl: '/login',
+      linkText: 'Kembali ke Login',
+      email
+    });
   } catch (err) {
     console.error(err);
     req.flash('error', 'Terjadi kesalahan. Silakan coba lagi.');
     res.redirect('/register');
+  }
+});
+
+// GET /verify-email - verifikasi melalui token
+router.get('/verify-email', async (req, res) => {
+  try {
+    const token = (req.query.token || '').trim();
+    if (!token) {
+      return res.render('auth/message', {
+        title: 'Verifikasi Email',
+        heading: 'Link Tidak Valid',
+        message: 'Token verifikasi tidak ditemukan.',
+        linkUrl: '/login',
+        linkText: 'Kembali ke Login'
+      });
+    }
+    const user = await User.findByVerificationToken(token);
+    if (!user) {
+      return res.render('auth/message', {
+        title: 'Verifikasi Email',
+        heading: 'Link Tidak Valid / Kedaluwarsa',
+        message: 'Link verifikasi sudah tidak berlaku. Silakan minta link baru.',
+        linkUrl: '/verify-email/pending',
+        linkText: 'Kirim Ulang Verifikasi'
+      });
+    }
+    await User.setVerified(user.id);
+    req.flash('success', 'Email berhasil diverifikasi. Silakan login.');
+    res.redirect('/login');
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal memverifikasi email.');
+    res.redirect('/login');
+  }
+});
+
+// GET /verify-email/pending
+router.get('/verify-email/pending', (req, res) => {
+  const email = normalizeEmail(req.query.email);
+  if (!email) return res.redirect('/login');
+  res.render('auth/verify-pending', { title: 'Verifikasi Email', email });
+});
+
+// POST /resend-verification
+router.post('/resend-verification', async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const user = await User.findByEmail(email);
+
+    if (!user) {
+      req.flash('error', 'Email tidak ditemukan.');
+      return res.redirect('/verify-email/pending?email=' + encodeURIComponent(email));
+    }
+    if (user.email_verified) {
+      req.flash('success', 'Email sudah terverifikasi. Silakan login.');
+      return res.redirect('/login');
+    }
+
+    const token = randomToken();
+    await User.setVerificationToken(user.id, token, new Date(Date.now() + 24 * 60 * 60 * 1000));
+    const verifyUrl = `${baseUrl(req)}/verify-email?token=${token}`;
+    const sent = await sendMail({
+      to: email,
+      subject: 'Verifikasi Email KosFindr',
+      html: verificationEmailHtml(user.name, verifyUrl)
+    });
+
+    if (!sent) {
+      return res.render('auth/message', {
+        title: 'Verifikasi Email',
+        heading: 'Link Verifikasi Baru',
+        message: 'SMTP belum dikonfigurasi. Untuk pengujian, gunakan link verifikasi di bawah ini.',
+        linkUrl: verifyUrl,
+        linkText: 'Verifikasi Sekarang',
+        email
+      });
+    }
+
+    res.render('auth/message', {
+      title: 'Verifikasi Email',
+      heading: 'Email Terkirim',
+      message: `Link verifikasi baru sudah dikirim ke ${email}.`,
+      linkUrl: '/login',
+      linkText: 'Kembali ke Login',
+      email
+    });
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal mengirim ulang verifikasi.');
+    res.redirect('/login');
+  }
+});
+
+// GET /forgot-password
+router.get('/forgot-password', isGuest, (req, res) => {
+  res.render('auth/forgot-password', { title: 'Lupa Password' });
+});
+
+// POST /forgot-password
+router.post('/forgot-password', isGuest, async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const user = await User.findByEmail(email);
+
+    if (user) {
+      const token = randomToken();
+      await User.setResetToken(user.id, token, new Date(Date.now() + 60 * 60 * 1000));
+      const resetUrl = `${baseUrl(req)}/reset-password?token=${token}`;
+      const sent = await sendMail({
+        to: email,
+        subject: 'Reset Password KosFindr',
+        html: resetEmailHtml(user.name, resetUrl)
+      });
+
+      if (!sent) {
+        return res.render('auth/message', {
+          title: 'Lupa Password',
+          heading: 'Link Reset Password',
+          message: 'SMTP belum dikonfigurasi. Untuk pengujian, gunakan link reset password di bawah ini.',
+          linkUrl: resetUrl,
+          linkText: 'Reset Password Sekarang'
+        });
+      }
+    }
+
+    res.render('auth/message', {
+      title: 'Lupa Password',
+      heading: 'Cek Email Kamu',
+      message: `Jika email ${email} terdaftar, kami sudah mengirim link reset password. Cek juga folder spam.`,
+      linkUrl: '/login',
+      linkText: 'Kembali ke Login'
+    });
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal memproses lupa password.');
+    res.redirect('/forgot-password');
+  }
+});
+
+// GET /reset-password
+router.get('/reset-password', isGuest, async (req, res) => {
+  try {
+    const token = (req.query.token || '').trim();
+    if (!token) {
+      return res.render('auth/message', {
+        title: 'Reset Password',
+        heading: 'Link Tidak Valid',
+        message: 'Token reset password tidak ditemukan.',
+        linkUrl: '/forgot-password',
+        linkText: 'Minta Link Baru'
+      });
+    }
+    const user = await User.findByResetToken(token);
+    if (!user) {
+      return res.render('auth/message', {
+        title: 'Reset Password',
+        heading: 'Link Kedaluwarsa',
+        message: 'Link reset password sudah tidak berlaku. Silakan minta link baru.',
+        linkUrl: '/forgot-password',
+        linkText: 'Minta Link Baru'
+      });
+    }
+    res.render('auth/reset-password', { title: 'Reset Password', token });
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal memuat halaman reset password.');
+    res.redirect('/login');
+  }
+});
+
+// POST /reset-password
+router.post('/reset-password', isGuest, async (req, res) => {
+  try {
+    const token = (req.body.token || '').trim();
+    const { password, password_confirm } = req.body;
+    const user = await User.findByResetToken(token);
+
+    if (!user) {
+      return res.render('auth/message', {
+        title: 'Reset Password',
+        heading: 'Link Kedaluwarsa',
+        message: 'Link reset password sudah tidak berlaku. Silakan minta link baru.',
+        linkUrl: '/forgot-password',
+        linkText: 'Minta Link Baru'
+      });
+    }
+    if (!password || password.length < 6) {
+      req.flash('error', 'Password minimal 6 karakter.');
+      return res.redirect('/reset-password?token=' + encodeURIComponent(token));
+    }
+    if (password !== password_confirm) {
+      req.flash('error', 'Konfirmasi password tidak cocok.');
+      return res.redirect('/reset-password?token=' + encodeURIComponent(token));
+    }
+
+    await User.updatePassword(user.id, password);
+    req.flash('success', 'Password berhasil diubah. Silakan login.');
+    res.redirect('/login');
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal mengubah password.');
+    res.redirect('/login');
+  }
+});
+
+// GET /auth/google - mulai login Google
+router.get('/auth/google', isGuest, (req, res) => {
+  if (!googleConfigured()) {
+    req.flash('error', 'Sign in with Google belum dikonfigurasi. Isi GOOGLE_CLIENT_ID dan GOOGLE_CLIENT_SECRET di .env.');
+    return res.redirect('/login');
+  }
+  const state = randomToken();
+  const params = new URLSearchParams({
+    client_id: GOOGLE_CLIENT_ID,
+    redirect_uri: googleRedirectUri(req),
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    access_type: 'online',
+    prompt: 'select_account'
+  });
+  req.session.oauthState = state;
+  req.session.save((err) => {
+    if (err) {
+      console.error(err);
+      req.flash('error', 'Gagal memulai login Google.');
+      return res.redirect('/login');
+    }
+    res.redirect('https://accounts.google.com/o/oauth2/v2/auth?' + params.toString());
+  });
+});
+
+// GET /auth/google/callback
+router.get('/auth/google/callback', isGuest, async (req, res) => {
+  try {
+    const { code, state, error } = req.query;
+    if (error) {
+      req.flash('error', 'Login Google dibatalkan.');
+      return res.redirect('/login');
+    }
+    if (!code || !state || !req.session.oauthState || state !== req.session.oauthState) {
+      req.flash('error', 'Sesi login Google tidak valid. Silakan coba lagi.');
+      return res.redirect('/login');
+    }
+    delete req.session.oauthState;
+
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code,
+        client_id: GOOGLE_CLIENT_ID,
+        client_secret: GOOGLE_CLIENT_SECRET,
+        redirect_uri: googleRedirectUri(req),
+        grant_type: 'authorization_code'
+      })
+    });
+    const tokens = await tokenRes.json();
+    if (!tokens.access_token) {
+      console.error('[Google] Token exchange gagal:', tokens);
+      req.flash('error', 'Gagal masuk dengan Google. Silakan coba lagi.');
+      return res.redirect('/login');
+    }
+
+    const infoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+      headers: { Authorization: `Bearer ${tokens.access_token}` }
+    });
+    const info = await infoRes.json();
+    const email = normalizeEmail(info.email);
+    if (!email || !info.email_verified) {
+      req.flash('error', 'Email Google belum terverifikasi.');
+      return res.redirect('/login');
+    }
+
+    let user = await User.findByEmail(email);
+    if (!user) {
+      const userId = await User.create({
+        name: info.name || email.split('@')[0],
+        email,
+        password: crypto.randomBytes(24).toString('hex'),
+        phone: null,
+        role: 'mahasiswa',
+        email_verified: true,
+        google_id: info.sub,
+        provider: 'google'
+      });
+      user = await User.findById(userId);
+    } else {
+      await User.linkGoogle(user.id, info.sub);
+      user.email_verified = 1;
+    }
+
+    req.session.user = {
+      id: user.id,
+      name: user.name || info.name,
+      email: user.email || email,
+      role: user.role || 'mahasiswa',
+      avatar: user.avatar || 'default-avatar.png'
+    };
+    req.flash('success', `Selamat datang, ${req.session.user.name}!`);
+    res.redirect('/');
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal masuk dengan Google.');
+    res.redirect('/login');
   }
 });
 

@@ -22,7 +22,7 @@
                      placeholder="nama@email.com" required>
             </div>
 
-            <div class="mb-4">
+            <div class="mb-2">
               <label for="password" class="form-label fw-semibold">
                 <i class="bi bi-lock me-1"></i>Password
               </label>
@@ -35,10 +35,30 @@
               </div>
             </div>
 
+            <div class="text-end mb-3">
+              <a href="/forgot-password" class="small text-decoration-none">Lupa password?</a>
+            </div>
+
             <button type="submit" class="btn btn-primary btn-lg w-100 fw-semibold mb-3">
               <i class="bi bi-box-arrow-in-right me-1"></i>Masuk
             </button>
           </form>
+
+          <div class="text-center text-muted small my-3">atau</div>
+
+          <a href="/auth/google" class="btn btn-outline-danger btn-lg w-100 fw-semibold mb-3">
+            <i class="bi bi-google me-1"></i>Sign in with Google
+          </a>
+          <% if (!googleEnabled) { %>
+            <p class="text-center text-muted small mb-3">
+              (Tombol Google aktif setelah GOOGLE_CLIENT_ID &amp; GOOGLE_CLIENT_SECRET diisi di .env)
+            </p>
+          <% } %>
+
+          <div class="alert alert-info small mb-3">
+            <i class="bi bi-envelope-check me-1"></i>
+            Email harus diverifikasi sebelum bisa login.
+          </div>
 
           <div class="text-center">
             <p class="text-muted mb-0">

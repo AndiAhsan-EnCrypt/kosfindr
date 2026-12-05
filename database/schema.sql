@@ -15,6 +15,13 @@ CREATE TABLE IF NOT EXISTS users (
   phone VARCHAR(20),
   role ENUM('mahasiswa', 'pemilik', 'admin') DEFAULT 'mahasiswa',
   avatar VARCHAR(255) DEFAULT 'default-avatar.png',
+  email_verified TINYINT(1) NOT NULL DEFAULT 0,
+  verification_token VARCHAR(255) DEFAULT NULL,
+  verification_expires DATETIME DEFAULT NULL,
+  reset_token VARCHAR(255) DEFAULT NULL,
+  reset_expires DATETIME DEFAULT NULL,
+  google_id VARCHAR(255) DEFAULT NULL,
+  provider VARCHAR(20) DEFAULT 'local',
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -104,10 +111,13 @@ INSERT INTO users (name, email, password, phone, role) VALUES
 ('Budi Santoso', 'budi@email.com', '$2a$10$8atMM3rN.JfcAjUYEzUdhuBuyspyV.OFjnYUxaZfvZbGRacQ2dGny', '081298765432', 'pemilik'),
 ('Ibu Sari', 'sari@email.com', '$2a$10$8atMM3rN.JfcAjUYEzUdhuBuyspyV.OFjnYUxaZfvZbGRacQ2dGny', '081355544433', 'pemilik');
 
--- Contoh Mahasiswa (password: mhs123)
+-- Contoh Pencari (password: mhs123)
 INSERT INTO users (name, email, password, phone, role) VALUES
 ('Andi Pratama', 'andi@email.com', '$2a$10$L/3WCBWUMbZ23HsfCoGYj.13UeGmH0U2/NbtLW8WQP5hdCUbhvYKO', '081200112233', 'mahasiswa'),
 ('Siti Rahma', 'siti@email.com', '$2a$10$L/3WCBWUMbZ23HsfCoGYj.13UeGmH0U2/NbtLW8WQP5hdCUbhvYKO', '081344556677', 'mahasiswa');
+
+-- Akun seed dianggap sudah terverifikasi
+UPDATE users SET email_verified = 1;
 
 -- Data Kos (real, dari Google Maps)\n
 DELETE FROM kos;

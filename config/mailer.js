@@ -32,4 +32,8 @@ async function sendMail({ to, subject, html }) {
   }
 }
 
-module.exports = { sendMail };
+function isMailerConfigured() {
+  return !!process.env.SMTP_USER;
+}
+
+module.exports = { sendMail, isMailerConfigured };

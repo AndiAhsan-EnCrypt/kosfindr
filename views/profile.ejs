@@ -38,7 +38,7 @@
               </div>
               <div class="col-md-6">
                 <label class="form-label fw-semibold">Role</label>
-                <input type="text" class="form-control bg-light" value="<%= profileUser.role %>" disabled>
+                <input type="text" class="form-control bg-light" value="<%= profileUser.role === 'mahasiswa' ? 'Pencari' : profileUser.role %>" disabled>
               </div>
               <div class="col-12"><hr></div>
               <div class="col-md-6">

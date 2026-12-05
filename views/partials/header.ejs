@@ -73,7 +73,7 @@
               <a class="nav-link dropdown-toggle d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
                 <i class="bi bi-person-circle me-1"></i>
                 <%= user.name %>
-                <span class="badge bg-warning text-dark ms-1 small"><%= user.role %></span>
+                <span class="badge bg-warning text-dark ms-1 small"><%= user.role === 'mahasiswa' ? 'Pencari' : user.role %></span>
               </a>
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="/profile"><i class="bi bi-person me-2"></i>Profil</a></li>

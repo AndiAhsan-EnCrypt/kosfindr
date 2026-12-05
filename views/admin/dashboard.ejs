@@ -90,7 +90,7 @@
                   <td><%= u.phone || '-' %></td>
                   <td>
                     <span class="badge bg-<%= u.role === 'admin' ? 'danger' : u.role === 'pemilik' ? 'warning text-dark' : 'primary' %> rounded-pill">
-                      <%= u.role %>
+                      <%= u.role === 'mahasiswa' ? 'Pencari' : u.role %>
                     </span>
                   </td>
                   <td><%= new Date(u.created_at).toLocaleDateString('id-ID') %></td>

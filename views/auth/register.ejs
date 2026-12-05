@@ -27,7 +27,8 @@
                 <i class="bi bi-envelope me-1"></i>Email
               </label>
               <input type="email" class="form-control form-control-lg" id="email" name="email" 
-                     placeholder="nama@email.com" required>
+                     placeholder="nama@gmail.com" required>
+              <small class="text-muted">Gunakan email resmi (Gmail, Yahoo, Outlook, dll.). Link verifikasi akan dikirim ke email ini.</small>
             </div>
 
             <div class="mb-3">
@@ -44,10 +45,10 @@
               </label>
               <div class="row g-2">
                 <div class="col-6">
-                  <input type="radio" class="btn-check" name="role" id="role-mahasiswa" value="mahasiswa" checked>
-                  <label class="btn btn-outline-primary w-100 py-3" for="role-mahasiswa">
-                    <i class="bi bi-mortarboard d-block fs-4 mb-1"></i>
-                    Mahasiswa
+                  <input type="radio" class="btn-check" name="role" id="role-pencari" value="mahasiswa" checked>
+                  <label class="btn btn-outline-primary w-100 py-3" for="role-pencari">
+                    <i class="bi bi-search-heart d-block fs-4 mb-1"></i>
+                    Pencari
                   </label>
                 </div>
                 <div class="col-6">
@@ -85,6 +86,22 @@
               <i class="bi bi-person-plus me-1"></i>Daftar Sekarang
             </button>
           </form>
+
+          <div class="text-center text-muted small my-3">atau</div>
+
+          <a href="/auth/google" class="btn btn-outline-danger btn-lg w-100 fw-semibold mb-3">
+            <i class="bi bi-google me-1"></i>Daftar / Masuk with Google
+          </a>
+          <% if (!googleEnabled) { %>
+            <p class="text-center text-muted small mb-3">
+              (Tombol Google aktif setelah GOOGLE_CLIENT_ID &amp; GOOGLE_CLIENT_SECRET diisi di .env)
+            </p>
+          <% } %>
+
+          <div class="alert alert-info small mb-3">
+            <i class="bi bi-envelope-check me-1"></i>
+            Setelah daftar, kamu harus memverifikasi email sebelum bisa login.
+          </div>
 
           <div class="text-center">
             <p class="text-muted mb-0">

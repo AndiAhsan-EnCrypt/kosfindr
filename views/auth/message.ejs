@@ -1,0 +1,25 @@
+<%- include('../partials/header') %>
+
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-lg">
+        <div class="card-body p-5 text-center">
+          <div class="auth-icon bg-primary bg-opacity-10 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+            <i class="bi bi-envelope-check fs-2 text-primary"></i>
+          </div>
+          <h4 class="fw-bold mb-3"><%= heading %></h4>
+          <p class="text-muted"><%= message %></p>
+          <% if (typeof email !== 'undefined' && email) { %>
+            <p class="small text-muted mb-3">Email: <strong><%= email %></strong></p>
+          <% } %>
+          <% if (typeof linkUrl !== 'undefined' && linkUrl) { %>
+            <a href="<%= linkUrl %>" class="btn btn-primary rounded-pill px-4"><%= linkText || 'Lanjutkan' %></a>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
