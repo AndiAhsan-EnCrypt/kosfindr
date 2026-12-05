@@ -76,25 +76,60 @@
         </div>
       <% } %>
 
-      <!-- Lokasi / Google Maps -->
+      <!-- Lokasi -->
       <div class="card border-0 shadow-sm mb-4">
         <div class="card-body p-4">
-          <h4 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill me-2 text-danger"></i>Lokasi</h4>
-          <p class="text-muted mb-3"><%= kos.address %>, <%= kos.city %></p>
-          <% let embedSrc;
-             if (kos.latitude && kos.longitude) {
-               embedSrc = 'https://maps.google.com/maps?q=' + encodeURIComponent(kos.latitude + ',' + kos.longitude) + '&output=embed';
-             } else {
-               embedSrc = 'https://maps.google.com/maps?q=' + encodeURIComponent(kos.address + ', ' + kos.city) + '&output=embed';
-             }
-          %>
-          <div class="ratio ratio-16x9 mb-3 rounded overflow-hidden">
-            <iframe
-              src="<%= embedSrc %>"
-              style="border:0;" allowfullscreen="" loading="lazy"
-              referrerpolicy="no-referrer-when-downgrade"></iframe>
+          <h4 class="fw-bold mb-3"><i class="bi bi-geo-alt-fill me-2 text-danger"></i>Lokasi Kos</h4>
+          <div class="row g-3">
+            <div class="col-12">
+              <div class="mb-2">
+                <div class="small text-muted text-uppercase fw-semibold mb-1">Alamat lengkap</div>
+                <div class="fs-6"><strong><%= kos.address %></strong></div>
+                <div class="text-muted"><%= kos.city %></div>
+              </div>
+              <% if (kos.latitude && kos.longitude) { %>
+                <div class="small text-muted">
+                  <i class="bi bi-crosshair me-1"></i>Koordinat: <span class="font-monospace"><%= Number(kos.latitude).toFixed(6) %>, <%= Number(kos.longitude).toFixed(6) %></span>
+                </div>
+              <% } %>
+            </div>
+            <div class="col-12">
+              <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="anonymous" />
+              <div id="kosMapDetail" class="rounded border shadow-sm overflow-hidden" style="height: 440px; background:#e9ecef;"></div>
+              <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin="anonymous"></script>
+              <script>
+                (function() {
+                  var lat = <%= (kos.latitude && kos.longitude) ? Number(kos.latitude) : 'null' %>;
+                  var lng = <%= (kos.latitude && kos.longitude) ? Number(kos.longitude) : 'null' %>;
+                  var title = <%- JSON.stringify(kos.name || 'Lokasi Kos') %>;
+                  var addr = <%- JSON.stringify(((kos.address || '') + (kos.city ? (', ' + kos.city) : ''))) %>;
+                  var mapEl = document.getElementById('kosMapDetail');
+                  if (!mapEl || typeof L === 'undefined') return;
+                  var hasCoords = lat !== null && lng !== null && !isNaN(lat) && !isNaN(lng);
+                  var center = hasCoords ? [lat, lng] : [-2.5489, 118.0149];
+                  var zoom = hasCoords ? 16 : 5;
+                  var map = L.map('kosMapDetail', { scrollWheelZoom: true }).setView(center, zoom);
+                  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors'
+                  }).addTo(map);
+                  if (hasCoords) {
+                    var marker = L.marker([lat, lng]).addTo(map);
+                    marker.bindPopup('<div class="fw-semibold">' + String(title).replace(/[<>&"]/g, function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]; }) + '</div><div class="small text-muted">' + String(addr).replace(/[<>&"]/g, function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]; }) + '</div>').openPopup();
+                  } else {
+                    var notice = L.control({position: 'topright'});
+                    notice.onAdd = function() {
+                      var div = L.DomUtil.create('div', 'bg-white px-2 py-1 rounded shadow-sm small text-muted');
+                      div.textContent = 'Koordinat belum tersedia';
+                      return div;
+                    };
+                    notice.addTo(map);
+                  }
+                })();
+              </script>
+              <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>Peta interaktif (dari OpenStreetMap). Bisa zoom dan geser. Marker menandai lokasi kos.</div>
+            </div>
           </div>
-
         </div>
       </div>
 
