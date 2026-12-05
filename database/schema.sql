@@ -67,6 +67,27 @@ CREATE TABLE IF NOT EXISTS favorites (
   UNIQUE KEY unique_favorite (user_id, kos_id)
 );
 
+-- Tabel Bookings (MVP)
+CREATE TABLE IF NOT EXISTS bookings (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  kos_id INT NOT NULL,
+  user_id INT DEFAULT NULL,
+  guest_name VARCHAR(100) NOT NULL,
+  guest_contact VARCHAR(50) NOT NULL,
+  rooms_count INT NOT NULL DEFAULT 1,
+  duration_type ENUM('bulan', 'tahun') NOT NULL DEFAULT 'bulan',
+  duration_count INT NOT NULL DEFAULT 1,
+  start_date DATE NOT NULL,
+  end_date DATE NOT NULL,
+  total_price INT NOT NULL DEFAULT 0,
+  status ENUM('pending', 'approved', 'rejected', 'cancelled') NOT NULL DEFAULT 'pending',
+  notes TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (kos_id) REFERENCES kos(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL
+);
+
 -- ============================================
 -- Seed Data
 -- ============================================

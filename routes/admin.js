@@ -3,6 +3,7 @@ const router = express.Router();
 const User = require('../models/User');
 const Kos = require('../models/Kos');
 const Review = require('../models/Review');
+const Booking = require('../models/Booking');
 const { isAdmin } = require('../middleware/auth');
 
 // GET /admin - Dashboard
@@ -81,6 +82,36 @@ router.delete('/reviews/:id', isAdmin, async (req, res) => {
     console.error(err);
     req.flash('error', 'Gagal menghapus review.');
     res.redirect('/admin');
+  }
+});
+
+// GET /admin/bookings
+router.get('/bookings', isAdmin, async (req, res) => {
+  try {
+    const bookings = await Booking.getAll();
+    res.render('admin/bookings', { title: 'Kelola Booking', bookings });
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal memuat booking.');
+    res.redirect('/admin');
+  }
+});
+
+// POST /admin/bookings/:id/status
+router.post('/bookings/:id/status', isAdmin, async (req, res) => {
+  try {
+    const { status } = req.body;
+    if (!['approved', 'rejected', 'cancelled'].includes(status)) {
+      req.flash('error', 'Status tidak valid.');
+      return res.redirect('/admin/bookings');
+    }
+    await Booking.updateStatus(req.params.id, status);
+    req.flash('success', 'Status booking diperbarui.');
+    res.redirect('/admin/bookings');
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal update status.');
+    res.redirect('/admin/bookings');
   }
 });
 

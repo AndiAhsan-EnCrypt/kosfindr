@@ -1,0 +1,35 @@
+<%- include('../partials/header') %>
+<div class="container py-4">
+  <h3 class="fw-bold mb-3">Booking Saya</h3>
+  <% if (!bookings || bookings.length === 0) { %>
+    <div class="alert alert-info">Belum ada booking.</div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table table-bordered align-middle">
+        <thead>
+          <tr>
+            <th>Kos</th>
+            <th>Kamar</th>
+            <th>Durasi</th>
+            <th>Tanggal</th>
+            <th>Total</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% bookings.forEach(b => { %>
+            <tr>
+              <td><a href="/kos/<%= b.kos_id %>"><%= b.kos_name %></a><br><small class="text-muted"><%= b.city %></small></td>
+              <td><%= b.rooms_count %></td>
+              <td><%= b.duration_count %> <%= b.duration_type %></td>
+              <td><%= b.start_date.toISOString().slice(0,10) %> s/d <%= b.end_date.toISOString().slice(0,10) %></td>
+              <td>Rp <%= Number(b.total_price).toLocaleString('id-ID') %></td>
+              <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+<%- include('../partials/footer') %>

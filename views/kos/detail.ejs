@@ -203,18 +203,20 @@
                 Kos <%= kos.type.charAt(0).toUpperCase() + kos.type.slice(1) %>
               </span>
             </div>
+            <div class="d-flex align-items-start gap-1">
             <% if (user) { %>
-              <form action="/kos/<%= kos.id %>/favorite" method="POST">
+              <form action="/kos/<%= kos.id %>/favorite" method="POST" class="d-inline">
                 <button type="submit" class="btn btn-outline-danger rounded-circle" title="Favorit">
                   <i class="bi bi-heart<%= isFavorited ? '-fill' : '' %>"></i>
                 </button>
               </form>
             <% } %>
             <% if (user && (user.id === kos.user_id || user.role === 'admin')) { %>
-              <a href="/kos/<%= kos.id %>/edit" class="btn btn-outline-warning rounded-circle ms-1" title="Edit">
+              <a href="/kos/<%= kos.id %>/edit" class="btn btn-outline-warning rounded-circle" title="Edit">
                 <i class="bi bi-pencil"></i>
               </a>
             <% } %>
+            </div>
           </div>
 
           <div class="bg-primary bg-opacity-10 rounded-3 p-3 text-center mb-3">
@@ -252,6 +254,11 @@
             </div>
           </div>
 
+          <% if (user && (user.id === kos.user_id || user.role === 'admin')) { %>
+            <a href="/admin/bookings" class="btn btn-outline-dark w-100 rounded-pill fw-semibold mb-2">
+              <i class="bi bi-calendar-check me-1"></i>Lihat Booking
+            </a>
+          <% } %>
           <% if (kos.owner_phone) { %>
             <a href="https://wa.me/62<%= kos.owner_phone.replace(/^0/, '') %>" target="_blank"
                class="btn btn-success w-100 rounded-pill fw-semibold mb-2">
@@ -262,6 +269,65 @@
             <a href="mailto:<%= kos.owner_email %>" class="btn btn-outline-primary w-100 rounded-pill fw-semibold">
               <i class="bi bi-envelope me-1"></i>Kirim Email
             </a>
+          <% } %>
+
+          <% if (user && user.role !== 'pemilik' && user.role !== 'admin') { %>
+            <hr>
+            <h6 class="fw-bold mb-2"><i class="bi bi-calendar-plus me-1"></i>Booking Kamar</h6>
+            <form action="/booking" method="POST" id="bookingForm" class="small">
+              <input type="hidden" name="kos_id" value="<%= kos.id %>">
+              <div class="mb-2">
+                <label class="form-label">Nama</label>
+                <input type="text" name="guest_name" class="form-control form-control-sm" value="<%= user.name %>" required>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Kontak (WA/HP)</label>
+                <input type="text" name="guest_contact" class="form-control form-control-sm" value="<%= user.phone || '' %>" required>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Jumlah kamar</label>
+                <input type="number" name="rooms_count" id="bkRooms" class="form-control form-control-sm" min="1" max="<%= kos.rooms_available %>" value="1" required>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Durasi</label>
+                <div class="input-group input-group-sm">
+                  <input type="number" name="duration_count" id="bkDur" class="form-control" min="1" value="1" required>
+                  <select name="duration_type" id="bkType" class="form-select">
+                    <option value="bulan">Bulan</option>
+                    <option value="tahun">Tahun</option>
+                  </select>
+                </div>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Tanggal mulai</label>
+                <input type="date" name="start_date" id="bkStart" class="form-control form-control-sm" required>
+              </div>
+              <div class="mb-2">
+                <label class="form-label">Catatan (opsional)</label>
+                <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
+              </div>
+              <div class="alert alert-light border small mb-2" id="bkCalc">Total: -</div>
+              <button type="submit" class="btn btn-primary w-100 rounded-pill btn-sm">Ajukan Booking</button>
+            </form>
+            <script>
+              (function(){
+                var priceMonthly = <%= Number(kos.price_monthly) || 0 %>;
+                var maxRooms = <%= Number(kos.rooms_available) || 0 %>;
+                function calc(){
+                  var rooms = parseInt(document.getElementById('bkRooms').value) || 0;
+                  var dur = parseInt(document.getElementById('bkDur').value) || 0;
+                  var type = document.getElementById('bkType').value;
+                  var months = type==='tahun' ? dur*12 : dur;
+                  var total = priceMonthly * rooms * months;
+                  document.getElementById('bkCalc').textContent = 'Total: Rp ' + new Intl.NumberFormat('id-ID').format(total) + ' ('+rooms+' kamar × '+months+' bulan)';
+                }
+                ['bkRooms','bkDur','bkType'].forEach(function(id){ var el=document.getElementById(id); if(el) el.addEventListener('input',calc); if(el) el.addEventListener('change',calc); });
+                calc();
+              })();
+            </script>
+          <% } else if (!user) { %>
+            <hr>
+            <a href="/login" class="btn btn-outline-primary w-100 rounded-pill">Login untuk Booking</a>
           <% } %>
         </div>
       </div>
