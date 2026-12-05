@@ -1,8 +1,36 @@
 const express = require('express');
 const router = express.Router();
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
 const Booking = require('../models/Booking');
 const Kos = require('../models/Kos');
 const { isAuthenticated, isPemilik } = require('../middleware/auth');
+
+const DP_PERCENT = 0.3;
+
+// Upload bukti transfer DP
+const proofDir = path.join(__dirname, '..', 'public', 'uploads', 'booking');
+if (!fs.existsSync(proofDir)) fs.mkdirSync(proofDir, { recursive: true });
+
+const proofStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, proofDir),
+  filename: (req, file, cb) => {
+    const uniqueName = `dp-${Date.now()}-${Math.round(Math.random() * 1e6)}${path.extname(file.originalname).toLowerCase()}`;
+    cb(null, uniqueName);
+  }
+});
+const uploadProof = multer({
+  storage: proofStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = /jpeg|jpg|png|webp/;
+    const ext = allowed.test(path.extname(file.originalname).toLowerCase());
+    const mime = allowed.test(file.mimetype);
+    if (ext && mime) return cb(null, true);
+    cb(new Error('Bukti transfer harus berupa gambar (jpg, png, webp).'));
+  }
+});
 
 function formatLocalDate(d) {
   const y = d.getFullYear();
@@ -24,12 +52,16 @@ function addYears(dateStr, years) {
 }
 
 // POST /booking
-router.post('/', isAuthenticated, async (req, res) => {
+router.post('/', isAuthenticated, uploadProof.single('payment_proof'), async (req, res) => {
   try {
     const { kos_id, guest_name, guest_contact, rooms_count, duration_type, duration_count, start_date, notes } = req.body;
     const kos = await Kos.findById(kos_id);
     if (!kos || kos.status !== 'active') {
       req.flash('error', 'Kos tidak tersedia.');
+      return res.redirect('back');
+    }
+    if (!req.file) {
+      req.flash('error', 'Bukti transfer DP wajib diunggah.');
       return res.redirect('back');
     }
     const rooms = parseInt(rooms_count) || 1;
@@ -60,6 +92,7 @@ router.post('/', isAuthenticated, async (req, res) => {
     const pricePerMonth = parseInt(kos.price_monthly) || 0;
     const totalMonths = duration_type === 'tahun' ? durCount * 12 : durCount;
     const total_price = pricePerMonth * rooms * totalMonths;
+    const dp_amount = Math.round(total_price * DP_PERCENT);
     await Booking.create({
       kos_id: parseInt(kos_id),
       user_id: req.session.user.id,
@@ -71,10 +104,12 @@ router.post('/', isAuthenticated, async (req, res) => {
       start_date,
       end_date,
       total_price,
+      dp_amount,
+      payment_proof: req.file ? req.file.filename : null,
       notes: notes || null
     });
-    req.flash('success', 'Booking berhasil diajukan. Menunggu konfirmasi pemilik.');
-    res.redirect('/kos/' + kos_id);
+    req.flash('success', `Pengajuan sewa berhasil. DP ${Math.round(DP_PERCENT * 100)}% sebesar Rp ${dp_amount.toLocaleString('id-ID')} sudah diunggah, menunggu konfirmasi pemilik.`);
+    res.redirect('/booking/my');
   } catch (err) {
     console.error(err);
     req.flash('error', 'Gagal mengajukan booking.');
@@ -90,7 +125,7 @@ router.get('/my', isAuthenticated, async (req, res) => {
       `SELECT b.id, b.kos_id, b.rooms_count, b.duration_type, b.duration_count,
               DATE_FORMAT(b.start_date, '%Y-%m-%d') AS start_date,
               DATE_FORMAT(b.end_date, '%Y-%m-%d') AS end_date,
-              b.total_price, b.status, b.created_at,
+              b.total_price, b.dp_amount, b.payment_proof, b.status, b.created_at,
               k.name AS kos_name, k.city
        FROM bookings b JOIN kos k ON b.kos_id = k.id
        WHERE b.user_id = ? ORDER BY b.created_at DESC`,

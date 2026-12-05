@@ -13,6 +13,7 @@
             <th>Durasi</th>
             <th>Tanggal</th>
             <th>Total</th>
+            <th>DP</th>
             <th>Status</th>
           </tr>
         </thead>
@@ -24,7 +25,20 @@
               <td><%= b.duration_count %> <%= b.duration_type %></td>
               <td><%= String(b.start_date).slice(0,10) %> s/d <%= String(b.end_date).slice(0,10) %></td>
               <td>Rp <%= Number(b.total_price).toLocaleString('id-ID') %></td>
-              <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span></td>
+              <td>
+                Rp <%= Number(b.dp_amount || 0).toLocaleString('id-ID') %>
+                <% if (b.payment_proof) { %>
+                  <div><a href="/uploads/booking/<%= b.payment_proof %>" target="_blank" class="small">Lihat bukti</a></div>
+                <% } %>
+              </td>
+              <td>
+                <span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span>
+                <% if (b.status === 'approved' && b.dp_confirmed) { %>
+                  <div class="small text-success">DP terkonfirmasi</div>
+                <% } else if (b.status === 'pending') { %>
+                  <div class="small text-muted">Menunggu konfirmasi DP</div>
+                <% } %>
+              </td>
             </tr>
           <% }) %>
         </tbody>

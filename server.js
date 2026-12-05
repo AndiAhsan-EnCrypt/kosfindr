@@ -25,7 +25,7 @@ app.use('/register', authLimiter);
 
 // Pastikan folder upload tersedia
 const fs = require('fs');
-const uploadDirs = ['public/uploads', 'public/uploads/kos', 'public/uploads/avatars'];
+const uploadDirs = ['public/uploads', 'public/uploads/kos', 'public/uploads/avatars', 'public/uploads/booking'];
 uploadDirs.forEach(dir => {
   const fullPath = path.join(__dirname, dir);
   if (!fs.existsSync(fullPath)) fs.mkdirSync(fullPath, { recursive: true });

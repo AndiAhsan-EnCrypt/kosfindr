@@ -12,13 +12,14 @@
           <th>Durasi</th>
           <th>Tanggal</th>
           <th>Total</th>
+          <th>DP / Bukti</th>
           <th>Status</th>
           <th>Aksi</th>
         </tr>
       </thead>
       <tbody>
         <% if (!bookings || bookings.length === 0) { %>
-          <tr><td colspan="9" class="text-center text-muted">Belum ada booking.</td></tr>
+          <tr><td colspan="10" class="text-center text-muted">Belum ada booking.</td></tr>
         <% } else { %>
           <% bookings.forEach(b => { %>
             <tr>
@@ -29,6 +30,14 @@
               <td><%= b.duration_count %> <%= b.duration_type %></td>
               <td><%= b.start_date ? String(b.start_date).slice(0,10) : '' %> s/d <%= b.end_date ? String(b.end_date).slice(0,10) : '' %></td>
               <td>Rp <%= Number(b.total_price).toLocaleString('id-ID') %></td>
+              <td>
+                Rp <%= Number(b.dp_amount || 0).toLocaleString('id-ID') %>
+                <% if (b.payment_proof) { %>
+                  <div><a href="/uploads/booking/<%= b.payment_proof %>" target="_blank" class="small">Lihat bukti</a></div>
+                <% } else { %>
+                  <div class="small text-muted">Tidak ada bukti</div>
+                <% } %>
+              </td>
               <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span></td>
               <td>
                 <% if (b.status === 'pending') { %>
@@ -39,6 +48,11 @@
                   <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
                     <input type="hidden" name="status" value="rejected">
                     <button class="btn btn-sm btn-danger">Reject</button>
+                  </form>
+                <% } else if (b.status === 'approved') { %>
+                  <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
+                    <input type="hidden" name="status" value="cancelled">
+                    <button class="btn btn-sm btn-outline-secondary">Batalkan</button>
                   </form>
                 <% } else { %>
                   <span class="text-muted small">-</span>

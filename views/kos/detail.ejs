@@ -267,38 +267,88 @@
           <% } %>
 
           <hr>
-          <h6 class="fw-bold mb-2"><i class="bi bi-calculator me-1"></i>Simulasi Sewa</h6>
-          <div class="small">
+          <h6 class="fw-bold mb-2">
+            <i class="bi bi-calculator me-1"></i>Sewa Kamar
+            <span class="badge bg-warning text-dark ms-1">DP 30%</span>
+          </h6>
+          <form action="/booking" method="POST" enctype="multipart/form-data" class="small" id="rentForm">
+            <input type="hidden" name="kos_id" value="<%= kos.id %>">
             <div class="d-flex justify-content-between mb-2">
               <span class="text-muted">Harga per kamar / bulan</span>
               <strong>Rp <%= Number(kos.price_monthly || 0).toLocaleString('id-ID') %></strong>
             </div>
             <div class="mb-2">
               <label class="form-label mb-1">Jumlah kamar</label>
-              <input type="number" id="simRooms" class="form-control form-control-sm"
+              <input type="number" name="rooms_count" id="simRooms" class="form-control form-control-sm"
                      min="1" max="<%= Math.max(1, Number(kos.rooms_available) || 0) %>"
                      value="<%= Number(kos.rooms_available) > 0 ? 1 : 0 %>">
             </div>
             <div class="mb-2">
               <label class="form-label mb-1">Durasi</label>
               <div class="input-group input-group-sm">
-                <input type="number" id="simDur" class="form-control" min="1" value="1">
-                <select id="simType" class="form-select">
+                <input type="number" name="duration_count" id="simDur" class="form-control" min="1" value="1">
+                <select name="duration_type" id="simType" class="form-select">
                   <option value="bulan">Bulan</option>
                   <option value="tahun">Tahun</option>
                 </select>
               </div>
             </div>
+            <div class="mb-2">
+              <label class="form-label mb-1">Tanggal mulai</label>
+              <input type="date" name="start_date" id="simStart" class="form-control form-control-sm" required>
+            </div>
             <div class="alert alert-light border small mb-2" id="simCalc">-</div>
-            <div class="text-muted">
+            <div class="alert alert-warning small mb-2">
+              <div class="fw-semibold">DP yang harus dibayar: <span id="dpAmount">-</span></div>
+              <div class="text-muted">DP 30% ditransfer ke pemilik sebagai tanda jadi. Sisa dibayar langsung ke pemilik.</div>
+            </div>
+            <div class="text-muted mb-2">
               Sisa kamar: <strong id="simRemain"><%= Number(kos.rooms_available) || 0 %></strong>
               dari <strong><%= Number(kos.rooms_available) || 0 %></strong> kamar
             </div>
-          </div>
+
+            <% if (user && user.role !== 'pemilik' && user.role !== 'admin') { %>
+              <hr>
+              <div class="mb-2">
+                <label class="form-label mb-1">Nama</label>
+                <input type="text" name="guest_name" class="form-control form-control-sm" value="<%= user.name %>" required>
+              </div>
+              <div class="mb-2">
+                <label class="form-label mb-1">Kontak (WA/HP)</label>
+                <input type="text" name="guest_contact" class="form-control form-control-sm" value="<%= user.phone || '' %>" required>
+              </div>
+              <div class="mb-2">
+                <label class="form-label mb-1">Bukti transfer DP (wajib)</label>
+                <input type="file" name="payment_proof" class="form-control form-control-sm"
+                       accept="image/jpeg,image/png,image/webp" required>
+              </div>
+              <div class="mb-2">
+                <label class="form-label mb-1">Catatan (opsional)</label>
+                <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
+              </div>
+              <button type="submit" class="btn btn-primary w-100 rounded-pill btn-sm">
+                <i class="bi bi-send me-1"></i>Ajukan Sewa + DP
+              </button>
+            <% } else if (!user) { %>
+              <a href="/login" class="btn btn-outline-primary w-100 rounded-pill btn-sm">
+                <i class="bi bi-box-arrow-in-right me-1"></i>Login untuk Mengajukan Sewa
+              </a>
+            <% } else { %>
+              <div class="text-muted">Mode simulasi (pemilik/admin tidak mengajukan sewa).</div>
+            <% } %>
+          </form>
           <script>
             (function(){
               var priceMonthly = <%= Number(kos.price_monthly) || 0 %>;
               var maxRooms = <%= Number(kos.rooms_available) || 0 %>;
+              var DP_PERCENT = 0.3;
+              var startEl = document.getElementById('simStart');
+              if (startEl) {
+                var today = new Date();
+                var tz = today.getTimezoneOffset() * 60000;
+                startEl.min = new Date(today.getTime() - tz).toISOString().slice(0, 10);
+              }
+              function rupiah(n) { return 'Rp ' + new Intl.NumberFormat('id-ID').format(n); }
               function calc(){
                 var roomsEl = document.getElementById('simRooms');
                 var durEl = document.getElementById('simDur');
@@ -307,6 +357,7 @@
                   roomsEl.value = 0;
                   document.getElementById('simCalc').innerHTML =
                     '<div class="fw-semibold text-danger">Kamar sedang penuh</div>';
+                  document.getElementById('dpAmount').textContent = '-';
                   document.getElementById('simRemain').textContent = '0';
                   return;
                 }
@@ -317,10 +368,12 @@
                 if (dur < 1) { dur = 1; durEl.value = 1; }
                 var months = typeEl.value === 'tahun' ? dur * 12 : dur;
                 var total = priceMonthly * rooms * months;
+                var dp = Math.round(total * DP_PERCENT);
                 var remain = Math.max(0, maxRooms - rooms);
                 document.getElementById('simCalc').innerHTML =
-                  '<div class="fw-semibold">Total: Rp ' + new Intl.NumberFormat('id-ID').format(total) + '</div>' +
+                  '<div class="fw-semibold">Total sewa: ' + rupiah(total) + '</div>' +
                   '<div class="text-muted">' + rooms + ' kamar × ' + months + ' bulan</div>';
+                document.getElementById('dpAmount').textContent = rupiah(dp);
                 document.getElementById('simRemain').textContent = remain;
               }
               ['simRooms','simDur','simType'].forEach(function(id){
