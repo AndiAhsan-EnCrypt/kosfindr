@@ -100,64 +100,45 @@
               </div>
             </div>
             <div class="col-12">
-              <link rel="stylesheet" href="/vendor/leaflet/leaflet.css" />
-              <div id="kosMapDetail" class="rounded border shadow-sm overflow-hidden" style="height: 440px; background:#e9ecef;"></div>
-              <script src="/vendor/leaflet/leaflet.js"></script>
-              <script>
-                (function() {
-                  var lat = <%= (kos.latitude && kos.longitude) ? Number(kos.latitude) : 'null' %>;
-                  var lng = <%= (kos.latitude && kos.longitude) ? Number(kos.longitude) : 'null' %>;
-                  var title = <%- JSON.stringify(kos.name || 'Lokasi Kos') %>;
-                  var addr = <%- JSON.stringify(((kos.address || '') + (kos.city ? (', ' + kos.city) : ''))) %>;
-                  var mapEl = document.getElementById('kosMapDetail');
-                  if (!mapEl || typeof L === 'undefined') {
-                    if (mapEl) mapEl.innerHTML = '<div class="d-flex align-items-center justify-content-center h-100 text-muted p-3">Peta gagal dimuat. Pastikan file aset tersedia di server.</div>';
-                    return;
-                  }
-                  var hasCoords = lat !== null && lng !== null && !isNaN(lat) && !isNaN(lng);
-                  var center = hasCoords ? [lat, lng] : [-2.5489, 118.0149];
-                  var zoom = hasCoords ? 16 : 5;
-                  var map = L.map('kosMapDetail', { scrollWheelZoom: true }).setView(center, zoom);
-                  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-                    maxZoom: 19,
-                    subdomains: 'abcd',
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions" target="_blank" rel="noopener">CARTO</a>'
-                  }).addTo(map);
-                  if (hasCoords) {
-                    var marker = L.marker([lat, lng]).addTo(map);
-                    marker.bindPopup('<div class="fw-semibold">' + String(title).replace(/[<>&"]/g, function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]; }) + '</div><div class="small text-muted">' + String(addr).replace(/[<>&"]/g, function(c){ return {'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]; }) + '</div>').openPopup();
-                  } else {
-                    var notice = L.control({position: 'topright'});
-                    notice.onAdd = function() {
-                      var div = L.DomUtil.create('div', 'bg-white px-2 py-1 rounded shadow-sm small text-muted');
-                      div.textContent = 'Koordinat belum tersedia';
-                      return div;
-                    };
-                    notice.addTo(map);
-                  }
-                })();
-                (function() {
-                  var btnK = document.getElementById('btnCopyKoor');
-                  var btnA = document.getElementById('btnCopyAddr');
-                  var koorText = document.getElementById('koorText') ? document.getElementById('koorText').textContent.trim() : '';
-                  var addrText = <%- JSON.stringify(((kos.address || '') + (kos.city ? (', ' + kos.city) : ''))) %>;
-                  function copyText(t, btn) {
-                    if (!t) return;
-                    if (navigator.clipboard && navigator.clipboard.writeText) {
-                      navigator.clipboard.writeText(t).then(function(){ if(btn){ btn.textContent='Tersalin'; setTimeout(function(){ btn.textContent = btn.id==='btnCopyKoor'?'Salin koordinat':'Salin alamat'; },1200); } }).catch(function(){ alert('Gagal menyalin.'); });
-                    } else {
-                      var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); if(btn){ btn.textContent='Tersalin'; setTimeout(function(){ btn.textContent = btn.id==='btnCopyKoor'?'Salin koordinat':'Salin alamat'; },1200); } }catch(e){ alert('Gagal menyalin.'); } document.body.removeChild(ta);
-                    }
-                  }
-                  if (btnK) btnK.addEventListener('click', function(){ copyText(koorText, btnK); });
-                  if (btnA) btnA.addEventListener('click', function(){ copyText(addrText, btnA); });
-                })();
-              </script>
-              <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>Peta interaktif (jika tile berhasil dimuat): zoom/geser dan lihat marker. Jika peta tidak muncul karena diblok jaringan/ekstensi, gunakan <strong>Salin alamat</strong> atau <strong>Salin koordinat</strong> lalu buka di aplikasi peta.</div>
+              <% let mapQuery;
+                 if (kos.latitude && kos.longitude) {
+                   mapQuery = Number(kos.latitude).toFixed(6) + ',' + Number(kos.longitude).toFixed(6);
+                 } else {
+                   mapQuery = (kos.address || '') + ', ' + (kos.city || '');
+                 }
+              %>
+              <div class="rounded border shadow-sm overflow-hidden" style="height: 440px; background:#e9ecef;">
+                <iframe
+                  title="Peta lokasi <%= (kos.name || 'kos').replace(/\"/g, '&quot;') %>"
+                  src="https://maps.google.com/maps?q=<%= encodeURIComponent(mapQuery) %>&z=16&output=embed"
+                  style="border:0; width:100%; height:100%;"
+                  allowfullscreen=""
+                  loading="lazy"
+                  referrerpolicy="no-referrer-when-downgrade"></iframe>
+              </div>
+              <div class="small text-muted mt-2"><i class="bi bi-info-circle me-1"></i>Peta ditampilkan langsung di halaman (tanpa pindah tab). Gunakan kontrol di peta untuk zoom/geser.</div>
             </div>
           </div>
         </div>
       </div>
+      <script>
+        (function() {
+          var btnK = document.getElementById('btnCopyKoor');
+          var btnA = document.getElementById('btnCopyAddr');
+          var koorText = document.getElementById('koorText') ? document.getElementById('koorText').textContent.trim() : '';
+          var addrText = <%- JSON.stringify(((kos.address || '') + (kos.city ? (', ' + kos.city) : ''))) %>;
+          function copyText(t, btn) {
+            if (!t) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(t).then(function(){ if(btn){ btn.textContent='Tersalin'; setTimeout(function(){ btn.textContent = btn.id==='btnCopyKoor'?'Salin koordinat':'Salin alamat'; },1200); } }).catch(function(){ alert('Gagal menyalin.'); });
+            } else {
+              var ta=document.createElement('textarea'); ta.value=t; document.body.appendChild(ta); ta.select(); try{ document.execCommand('copy'); if(btn){ btn.textContent='Tersalin'; setTimeout(function(){ btn.textContent = btn.id==='btnCopyKoor'?'Salin koordinat':'Salin alamat'; },1200); } }catch(e){ alert('Gagal menyalin.'); } document.body.removeChild(ta);
+            }
+          }
+          if (btnK) btnK.addEventListener('click', function(){ copyText(koorText, btnK); });
+          if (btnA) btnA.addEventListener('click', function(){ copyText(addrText, btnA); });
+        })();
+      </script>
 
       <!-- Reviews -->
       <div class="card border-0 shadow-sm mb-4">
