@@ -6,6 +6,31 @@ function addMonths(date, months) {
   return d;
 }
 
+function addMonths(date, months) {
+  const d = new Date(date);
+  d.setMonth(d.getMonth() + months);
+  return d;
+}
+
+function formatLocalDate(d) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function addMonthsStr(dateStr, months) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setMonth(d.getMonth() + months);
+  return formatLocalDate(d);
+}
+
+function addYearsStr(dateStr, years) {
+  const d = new Date(dateStr + 'T00:00:00');
+  d.setFullYear(d.getFullYear() + years);
+  return formatLocalDate(d);
+}
+
 const Booking = {
   async create(data) {
     const [result] = await db.query(
@@ -121,7 +146,52 @@ const Booking = {
     return true;
   },
 
-  addMonths
+  async update(id, data) {
+    const booking = await this.findById(id);
+    if (!booking) return false;
+
+    const prevStatus = booking.status;
+    const nextStatus = data.status || booking.status;
+
+    // Jika status berubah
+    if (nextStatus !== prevStatus) {
+      await this.updateStatus(id, nextStatus);
+    }
+
+    // Update data lain (tanpa mengubah kamar/status lagi)
+    await db.query(
+      `UPDATE bookings
+       SET guest_name = ?, guest_contact = ?, notes = ?, dp_amount = ?, dp_confirmed = ?
+       WHERE id = ?`,
+      [
+        data.guest_name || booking.guest_name,
+        data.guest_contact || booking.guest_contact,
+        (data.notes !== undefined ? data.notes : booking.notes),
+        (data.dp_amount !== undefined && data.dp_amount !== null && data.dp_amount !== '') ? Number(data.dp_amount) : booking.dp_amount,
+        (data.dp_confirmed !== undefined) ? (data.dp_confirmed ? 1 : 0) : booking.dp_confirmed,
+        id
+      ]
+    );
+    return true;
+  },
+
+  async delete(id) {
+    const booking = await this.findById(id);
+    if (!booking) return false;
+    // Kalau approved, kembalikan kamar
+    if (booking.status === 'approved') {
+      await db.query(
+        'UPDATE kos SET rooms_available = rooms_available + ? WHERE id = ?',
+        [booking.rooms_count, booking.kos_id]
+      );
+    }
+    await db.query('DELETE FROM bookings WHERE id = ?', [id]);
+    return true;
+  },
+
+  addMonths,
+  addMonthsStr,
+  addYearsStr
 };
 
 module.exports = Booking;

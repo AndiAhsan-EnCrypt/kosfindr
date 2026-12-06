@@ -1,0 +1,54 @@
+<%- include('../partials/header') %>
+<div class="container py-4">
+  <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-3">
+    <h3 class="fw-bold mb-0">Edit Booking #<%= booking.id %></h3>
+    <a href="/admin/bookings" class="btn btn-outline-secondary btn-sm">Kembali</a>
+  </div>
+
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-4">
+      <form action="/admin/bookings/<%= booking.id %>?_method=PUT" method="POST">
+        <div class="row g-3">
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Nama Tamu</label>
+            <input type="text" name="guest_name" class="form-control" value="<%= booking.guest_name || '' %>" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Kontak Tamu</label>
+            <input type="text" name="guest_contact" class="form-control" value="<%= booking.guest_contact || '' %>" required>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">DP (Rp)</label>
+            <input type="number" name="dp_amount" class="form-control" value="<%= booking.dp_amount || 0 %>" min="0">
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">DP Dikonfirmasi</label>
+            <select name="dp_confirmed" class="form-select">
+              <option value="0" <%= !booking.dp_confirmed ? 'selected' : '' %>>Belum</option>
+              <option value="1" <%= booking.dp_confirmed ? 'selected' : '' %>>Sudah</option>
+            </select>
+          </div>
+          <div class="col-md-6">
+            <label class="form-label fw-semibold">Status</label>
+            <select name="status" class="form-select" required>
+              <option value="pending" <%= booking.status === 'pending' ? 'selected' : '' %>>pending</option>
+              <option value="approved" <%= booking.status === 'approved' ? 'selected' : '' %>>approved</option>
+              <option value="rejected" <%= booking.status === 'rejected' ? 'selected' : '' %>>rejected</option>
+              <option value="cancelled" <%= booking.status === 'cancelled' ? 'selected' : '' %>>cancelled</option>
+            </select>
+            <small class="text-muted">Ubah status akan menyesuaikan stok kamar (approved ↔ batal/tolak).</small>
+          </div>
+          <div class="col-12">
+            <label class="form-label fw-semibold">Catatan</label>
+            <textarea name="notes" class="form-control" rows="3"><%= booking.notes || '' %></textarea>
+          </div>
+        </div>
+        <div class="mt-4 d-flex gap-2">
+          <button type="submit" class="btn btn-primary"><i class="bi bi-save me-1"></i>Simpan</button>
+          <a href="/admin/bookings" class="btn btn-outline-secondary">Batal</a>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+<%- include('../partials/footer') %>

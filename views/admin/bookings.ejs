@@ -42,23 +42,27 @@
               </td>
               <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span></td>
               <td>
-                <% if (b.status === 'pending') { %>
-                  <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
-                    <input type="hidden" name="status" value="approved">
-                    <button class="btn btn-sm btn-success">Approve</button>
+                <div class="d-flex flex-wrap gap-1">
+                  <% if (b.status === 'pending') { %>
+                    <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
+                      <input type="hidden" name="status" value="approved">
+                      <button class="btn btn-sm btn-success">Approve</button>
+                    </form>
+                    <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
+                      <input type="hidden" name="status" value="rejected">
+                      <button class="btn btn-sm btn-danger">Reject</button>
+                    </form>
+                  <% } else if (b.status === 'approved') { %>
+                    <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
+                      <input type="hidden" name="status" value="cancelled">
+                      <button class="btn btn-sm btn-outline-secondary">Batalkan</button>
+                    </form>
+                  <% } %>
+                  <a href="/admin/bookings/<%= b.id %>/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                  <form action="/admin/bookings/<%= b.id %>?_method=DELETE" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus booking ini?')">
+                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
                   </form>
-                  <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
-                    <input type="hidden" name="status" value="rejected">
-                    <button class="btn btn-sm btn-danger">Reject</button>
-                  </form>
-                <% } else if (b.status === 'approved') { %>
-                  <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
-                    <input type="hidden" name="status" value="cancelled">
-                    <button class="btn btn-sm btn-outline-secondary">Batalkan</button>
-                  </form>
-                <% } else { %>
-                  <span class="text-muted small">-</span>
-                <% } %>
+                </div>
               </td>
             </tr>
           <% }) %>

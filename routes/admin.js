@@ -97,7 +97,49 @@ router.get('/bookings', isAdmin, async (req, res) => {
   }
 });
 
-// POST /admin/bookings/:id/status
+// GET /admin/bookings/:id/edit
+router.get('/bookings/:id/edit', isAdmin, async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      req.flash('error', 'Booking tidak ditemukan.');
+      return res.redirect('/admin/bookings');
+    }
+    res.render('admin/booking-edit', { title: 'Edit Booking', booking });
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal memuat booking.');
+    res.redirect('/admin/bookings');
+  }
+});
+
+// PUT /admin/bookings/:id
+router.put('/bookings/:id', isAdmin, async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking) {
+      req.flash('error', 'Booking tidak ditemukan.');
+      return res.redirect('/admin/bookings');
+    }
+    const { guest_name, guest_contact, notes, dp_amount, dp_confirmed, status } = req.body;
+    await Booking.update(req.params.id, {
+      guest_name,
+      guest_contact,
+      notes,
+      dp_amount,
+      dp_confirmed: dp_confirmed === '1' || dp_confirmed === 'on',
+      status
+    });
+    req.flash('success', 'Booking berhasil diperbarui.');
+    res.redirect('/admin/bookings');
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal memperbarui booking.');
+    res.redirect('/admin/bookings');
+  }
+});
+
+// POST /admin/bookings/:id/status (keep for backward compatibility)
 router.post('/bookings/:id/status', isAdmin, async (req, res) => {
   try {
     const { status } = req.body;
@@ -117,6 +159,25 @@ router.post('/bookings/:id/status', isAdmin, async (req, res) => {
   } catch (err) {
     console.error(err);
     req.flash('error', 'Gagal update status.');
+    res.redirect('/admin/bookings');
+  }
+});
+
+// DELETE /admin/bookings/:id
+router.delete('/bookings/:id', isAdmin, async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    await Booking.delete(req.params.id);
+    if (booking && booking.status === 'approved') {
+      const updated = await Kos.findById(booking.kos_id);
+      req.flash('success', `Booking dihapus. Kamar dikembalikan. Sisa kamar ${updated ? updated.name : 'kos'}: ${updated ? updated.rooms_available : '-'}.`);
+    } else {
+      req.flash('success', 'Booking berhasil dihapus.');
+    }
+    res.redirect('/admin/bookings');
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal menghapus booking.');
     res.redirect('/admin/bookings');
   }
 });
