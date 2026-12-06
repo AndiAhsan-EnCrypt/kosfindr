@@ -198,28 +198,28 @@ router.post('/register', isGuest, async (req, res) => {
     await User.setVerificationToken(userId, token, new Date(Date.now() + 24 * 60 * 60 * 1000));
     const verifyUrl = `${baseUrl(req)}/verify-email?token=${token}`;
 
-    const sent = await sendMail({
-      to: email,
-      subject: 'Verifikasi Email KosFindr',
-      html: verificationEmailHtml(name, verifyUrl)
-    });
-
-    if (!sent) {
-      // Mode development: tampilkan link verifikasi agar tetap bisa diuji tanpa SMTP
+    if (!isMailerConfigured()) {
       return res.render('auth/message', {
         title: 'Verifikasi Email',
-        heading: 'Cek Email Kamu',
-        message: `SMTP belum dikonfigurasi. Untuk pengujian, klik link verifikasi di bawah ini. Link juga dicetak di console server.`,
+        heading: 'Cek Email Kamu (Mode Dev)',
+        message: 'SMTP belum dikonfigurasi. Untuk pengujian, klik link verifikasi di bawah ini (link juga dicetak di console server).',
         linkUrl: verifyUrl,
         linkText: 'Verifikasi Sekarang',
         email
       });
     }
 
+    // Kirim email di background agar tidak loading lama
+    sendMail({
+      to: email,
+      subject: 'Verifikasi Email KosFindr',
+      html: verificationEmailHtml(name, verifyUrl)
+    }).catch((e) => console.error('[Mailer] register background error:', e.message));
+
     res.render('auth/message', {
       title: 'Verifikasi Email',
       heading: 'Cek Email Kamu',
-      message: `Kami sudah mengirim link verifikasi ke ${email}. Klik link tersebut sebelum login. Cek juga folder spam.`,
+      message: `Kami sudah mengirim link verifikasi ke ${email}. Klik link tersebut sebelum login. Cek juga folder spam (kalau tidak masuk, pastikan SMTP sudah diatur).`,
       linkUrl: '/login',
       linkText: 'Kembali ke Login',
       email
@@ -289,27 +289,27 @@ router.post('/resend-verification', async (req, res) => {
     const token = randomToken();
     await User.setVerificationToken(user.id, token, new Date(Date.now() + 24 * 60 * 60 * 1000));
     const verifyUrl = `${baseUrl(req)}/verify-email?token=${token}`;
-    const sent = await sendMail({
-      to: email,
-      subject: 'Verifikasi Email KosFindr',
-      html: verificationEmailHtml(user.name, verifyUrl)
-    });
-
-    if (!sent) {
+    if (!isMailerConfigured()) {
       return res.render('auth/message', {
         title: 'Verifikasi Email',
-        heading: 'Link Verifikasi Baru',
-        message: 'SMTP belum dikonfigurasi. Untuk pengujian, gunakan link verifikasi di bawah ini.',
+        heading: 'Link Verifikasi Baru (Mode Dev)',
+        message: 'SMTP belum dikonfigurasi. Untuk pengujian, gunakan link verifikasi di bawah ini (link juga dicetak di console server).',
         linkUrl: verifyUrl,
         linkText: 'Verifikasi Sekarang',
         email
       });
     }
 
+    sendMail({
+      to: email,
+      subject: 'Verifikasi Email KosFindr',
+      html: verificationEmailHtml(user.name, verifyUrl)
+    }).catch((e) => console.error('[Mailer] resend background error:', e.message));
+
     res.render('auth/message', {
       title: 'Verifikasi Email',
       heading: 'Email Terkirim',
-      message: `Link verifikasi baru sudah dikirim ke ${email}.`,
+      message: `Link verifikasi baru sudah dikirim ke ${email}. Cek juga folder spam (kalau tidak masuk, pastikan SMTP sudah diatur).`,
       linkUrl: '/login',
       linkText: 'Kembali ke Login',
       email
@@ -336,27 +336,29 @@ router.post('/forgot-password', isGuest, async (req, res) => {
       const token = randomToken();
       await User.setResetToken(user.id, token, new Date(Date.now() + 60 * 60 * 1000));
       const resetUrl = `${baseUrl(req)}/reset-password?token=${token}`;
-      const sent = await sendMail({
-        to: email,
-        subject: 'Reset Password KosFindr',
-        html: resetEmailHtml(user.name, resetUrl)
-      });
 
-      if (!sent) {
+      if (!isMailerConfigured()) {
         return res.render('auth/message', {
           title: 'Lupa Password',
-          heading: 'Link Reset Password',
-          message: 'SMTP belum dikonfigurasi. Untuk pengujian, gunakan link reset password di bawah ini.',
+          heading: 'Link Reset Password (Mode Dev)',
+          message: 'SMTP belum dikonfigurasi. Untuk pengujian, gunakan link reset password di bawah ini (link juga dicetak di console server).',
           linkUrl: resetUrl,
           linkText: 'Reset Password Sekarang'
         });
       }
+
+      // Kirim email di background agar halaman tidak loading lama
+      sendMail({
+        to: email,
+        subject: 'Reset Password KosFindr',
+        html: resetEmailHtml(user.name, resetUrl)
+      }).catch((e) => console.error('[Mailer] forgot-password background error:', e.message));
     }
 
     res.render('auth/message', {
       title: 'Lupa Password',
       heading: 'Cek Email Kamu',
-      message: `Jika email ${email} terdaftar, kami sudah mengirim link reset password. Cek juga folder spam.`,
+      message: `Jika email ${email} terdaftar, kami sudah mengirim link reset password (jika SMTP sudah diatur). Cek juga folder spam.`,
       linkUrl: '/login',
       linkText: 'Kembali ke Login'
     });
