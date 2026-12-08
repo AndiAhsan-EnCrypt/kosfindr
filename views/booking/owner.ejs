@@ -33,12 +33,18 @@
               <td><%= String(b.start_date).slice(0,10) %> s/d <%= String(b.end_date).slice(0,10) %></td>
               <td>Rp <%= Number(b.total_price).toLocaleString('id-ID') %></td>
               <td>
-                Rp <%= Number(b.dp_amount || 0).toLocaleString('id-ID') %>
+                <div class="fw-semibold">DP: Rp <%= Number(b.dp_amount || 0).toLocaleString('id-ID') %></div>
                 <% if (b.ktp_image) { %>
                   <div><a href="/uploads/ktp/<%= b.ktp_image %>" target="_blank" class="small">Lihat KTP</a></div>
                 <% } %>
                 <% if (b.payment_bank || b.payment_account_no || b.payment_account_name) { %>
                   <div class="small text-muted">Tujuan: <%= b.payment_bank || '' %> <%= b.payment_account_no || '' %> a/n <%= b.payment_account_name || '' %></div>
+                <% } %>
+                <% if (b.payment_note) { %>
+                  <div class="small text-muted"><%= b.payment_note %></div>
+                <% } %>
+                <% if (!(b.payment_bank || b.payment_account_no || b.payment_account_name)) { %>
+                  <div class="small text-muted">Instruksi bayar belum diisi di data kos.</div>
                 <% } %>
                 <% if (b.payment_proof) { %>
                   <div><a href="/uploads/booking/<%= b.payment_proof %>" target="_blank" class="small">Lihat bukti DP</a></div>
