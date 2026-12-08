@@ -29,6 +29,12 @@ class User {
     return rows[0];
   }
 
+  // Cari user berdasarkan email untuk verifikasi kode
+  static async findByEmailForVerification(email) {
+    const [rows] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
+    return rows[0];
+  }
+
   // Cari user berdasarkan token reset password
   static async findByResetToken(token) {
     const [rows] = await db.query(
@@ -67,16 +73,16 @@ class User {
   // Tandai email terverifikasi
   static async setVerified(id) {
     await db.query(
-      'UPDATE users SET email_verified = 1, verification_token = NULL, verification_expires = NULL WHERE id = ?',
+      'UPDATE users SET email_verified = 1, verification_token = NULL, verification_expires = NULL, verification_code = NULL, verification_code_expires = NULL WHERE id = ?',
       [id]
     );
   }
 
-  // Simpan token verifikasi email
-  static async setVerificationToken(id, token, expires) {
+  // Simpan token + kode verifikasi email
+  static async setVerificationToken(id, token, expires, code, codeExpires) {
     await db.query(
-      'UPDATE users SET verification_token = ?, verification_expires = ?, email_verified = 0 WHERE id = ?',
-      [token, expires, id]
+      'UPDATE users SET verification_token = ?, verification_expires = ?, verification_code = ?, verification_code_expires = ?, email_verified = 0 WHERE id = ?',
+      [token, expires, code || null, codeExpires || null, id]
     );
   }
 

@@ -29,6 +29,10 @@ function randomToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
+function randomCode() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
 function normalizeEmail(email) {
   return (email || '').trim().toLowerCase();
 }
@@ -38,15 +42,15 @@ function validDomain(email) {
   return ALLOWED_DOMAINS.includes(domain);
 }
 
-function verificationEmailHtml(name, link) {
+function verificationEmailHtml(name, link, code) {
   return `
     <h2>Halo ${name}!</h2>
     <p>Terima kasih sudah mendaftar di <strong>KosFindr</strong>.</p>
-    <p>Klik tombol di bawah ini untuk memverifikasi email kamu:</p>
+    <p>Kode verifikasi kamu:</p>
+    <p style="font-size:28px;font-weight:800;letter-spacing:4px;">${code || ''}</p>
+    <p>Atau klik tombol di bawah ini:</p>
     <p><a href="${link}" style="display:inline-block;padding:12px 24px;background:#4361ee;color:#fff;text-decoration:none;border-radius:24px;">Verifikasi Email</a></p>
-    <p>Atau buka link berikut:</p>
-    <p><a href="${link}">${link}</a></p>
-    <p>Link ini berlaku selama 24 jam.</p>
+    <p>Link berlaku 24 jam. Kode berlaku 10 menit.</p>
     <br><p>Salam,<br>Tim KosFindr</p>
   `;
 }
@@ -195,34 +199,33 @@ router.post('/register', isGuest, async (req, res) => {
     });
 
     const token = randomToken();
-    await User.setVerificationToken(userId, token, new Date(Date.now() + 24 * 60 * 60 * 1000));
+    const code = randomCode();
+    await User.setVerificationToken(userId, token, new Date(Date.now() + 24 * 60 * 60 * 1000), code, new Date(Date.now() + 10 * 60 * 1000));
     const verifyUrl = `${baseUrl(req)}/verify-email?token=${token}`;
 
     if (!isMailerConfigured()) {
-      return res.render('auth/message', {
+      return res.render('auth/verify-code', {
         title: 'Verifikasi Email',
-        heading: 'Cek Email Kamu (Mode Dev)',
-        message: 'SMTP belum dikonfigurasi. Untuk pengujian, klik link verifikasi di bawah ini (link juga dicetak di console server).',
-        linkUrl: verifyUrl,
-        linkText: 'Verifikasi Sekarang',
-        email
+        email,
+        token,
+        code,
+        error: null,
+        devMessage: `Mode dev: kode verifikasi kamu adalah ${code}. Masukkan kode di bawah.`
       });
     }
 
-    // Kirim email di background agar tidak loading lama
     sendMail({
       to: email,
       subject: 'Verifikasi Email KosFindr',
-      html: verificationEmailHtml(name, verifyUrl)
+      html: verificationEmailHtml(name, verifyUrl, code)
     }).catch((e) => console.error('[Mailer] register background error:', e.message));
 
-    res.render('auth/message', {
+    res.render('auth/verify-code', {
       title: 'Verifikasi Email',
-      heading: 'Cek Email Kamu',
-      message: `Kami sudah mengirim link verifikasi ke ${email}. Klik link tersebut sebelum login. Cek juga folder spam (kalau tidak masuk, pastikan SMTP sudah diatur).`,
-      linkUrl: '/login',
-      linkText: 'Kembali ke Login',
-      email
+      email,
+      token,
+      code: '',
+      error: null
     });
   } catch (err) {
     console.error(err);
@@ -236,13 +239,7 @@ router.get('/verify-email', async (req, res) => {
   try {
     const token = (req.query.token || '').trim();
     if (!token) {
-      return res.render('auth/message', {
-        title: 'Verifikasi Email',
-        heading: 'Link Tidak Valid',
-        message: 'Token verifikasi tidak ditemukan.',
-        linkUrl: '/login',
-        linkText: 'Kembali ke Login'
-      });
+      return res.render('auth/verify-code', { title: 'Verifikasi Email', email: '', token: '', code: '', error: null });
     }
     const user = await User.findByVerificationToken(token);
     if (!user) {
@@ -261,6 +258,34 @@ router.get('/verify-email', async (req, res) => {
     console.error(err);
     req.flash('error', 'Gagal memverifikasi email.');
     res.redirect('/login');
+  }
+});
+
+// POST /verify-email - verifikasi melalui kode
+router.post('/verify-email', async (req, res) => {
+  try {
+    const email = normalizeEmail(req.body.email);
+    const code = (req.body.code || '').trim();
+    const user = await User.findByEmailForVerification(email);
+    if (!user) {
+      return res.render('auth/verify-code', { title: 'Verifikasi Email', email, token: '', code, error: 'Email tidak ditemukan.' });
+    }
+    if (user.email_verified) {
+      req.flash('success', 'Email sudah terverifikasi. Silakan login.');
+      return res.redirect('/login');
+    }
+    if (!user.verification_code || !user.verification_code_expires || new Date(user.verification_code_expires).getTime() < Date.now()) {
+      return res.render('auth/verify-code', { title: 'Verifikasi Email', email, token: '', code, error: 'Kode sudah kedaluwarsa. Silakan kirim ulang.' });
+    }
+    if (user.verification_code !== code) {
+      return res.render('auth/verify-code', { title: 'Verifikasi Email', email, token: '', code, error: 'Kode verifikasi salah.' });
+    }
+    await User.setVerified(user.id);
+    req.flash('success', 'Email berhasil diverifikasi. Silakan login.');
+    res.redirect('/login');
+  } catch (err) {
+    console.error(err);
+    return res.render('auth/verify-code', { title: 'Verifikasi Email', email: '', token: '', code: '', error: 'Gagal verifikasi. Coba lagi.' });
   }
 });
 
@@ -287,32 +312,32 @@ router.post('/resend-verification', async (req, res) => {
     }
 
     const token = randomToken();
-    await User.setVerificationToken(user.id, token, new Date(Date.now() + 24 * 60 * 60 * 1000));
+    const code = randomCode();
+    await User.setVerificationToken(user.id, token, new Date(Date.now() + 24 * 60 * 60 * 1000), code, new Date(Date.now() + 10 * 60 * 1000));
     const verifyUrl = `${baseUrl(req)}/verify-email?token=${token}`;
     if (!isMailerConfigured()) {
-      return res.render('auth/message', {
+      return res.render('auth/verify-code', {
         title: 'Verifikasi Email',
-        heading: 'Link Verifikasi Baru (Mode Dev)',
-        message: 'SMTP belum dikonfigurasi. Untuk pengujian, gunakan link verifikasi di bawah ini (link juga dicetak di console server).',
-        linkUrl: verifyUrl,
-        linkText: 'Verifikasi Sekarang',
-        email
+        email,
+        token,
+        code,
+        error: null,
+        devMessage: `Mode dev: kode verifikasi baru kamu adalah ${code}. Masukkan kode di bawah.`
       });
     }
 
     sendMail({
       to: email,
       subject: 'Verifikasi Email KosFindr',
-      html: verificationEmailHtml(user.name, verifyUrl)
+      html: verificationEmailHtml(user.name, verifyUrl, code)
     }).catch((e) => console.error('[Mailer] resend background error:', e.message));
 
-    res.render('auth/message', {
+    res.render('auth/verify-code', {
       title: 'Verifikasi Email',
-      heading: 'Email Terkirim',
-      message: `Link verifikasi baru sudah dikirim ke ${email}. Cek juga folder spam (kalau tidak masuk, pastikan SMTP sudah diatur).`,
-      linkUrl: '/login',
-      linkText: 'Kembali ke Login',
-      email
+      email,
+      token,
+      code: '',
+      error: null
     });
   } catch (err) {
     console.error(err);
@@ -525,33 +550,33 @@ router.get('/auth/google/callback', isGuest, async (req, res) => {
     // Wajib verifikasi via email (kirim link verifikasi dari aplikasi)
     if (!user.email_verified) {
       const token = randomToken();
-      await User.setVerificationToken(user.id, token, new Date(Date.now() + 24 * 60 * 60 * 1000));
+      const code = randomCode();
+      await User.setVerificationToken(user.id, token, new Date(Date.now() + 24 * 60 * 60 * 1000), code, new Date(Date.now() + 10 * 60 * 1000));
       const verifyUrl = `${baseUrl(req)}/verify-email?token=${token}`;
 
       if (!isMailerConfigured()) {
-        return res.render('auth/message', {
+        return res.render('auth/verify-code', {
           title: 'Verifikasi Email',
-          heading: 'Cek Email Kamu (Mode Dev)',
-          message: 'Akun Google terdeteksi. SMTP belum dikonfigurasi, jadi klik link verifikasi di bawah ini untuk menyelesaikan verifikasi.',
-          linkUrl: verifyUrl,
-          linkText: 'Verifikasi Sekarang',
-          email
+          email,
+          token,
+          code,
+          error: null,
+          devMessage: `Mode dev: kode verifikasi kamu adalah ${code}. Masukkan kode di bawah.`
         });
       }
 
       sendMail({
         to: email,
         subject: 'Verifikasi Email KosFindr (Login Google)',
-        html: verificationEmailHtml(user.name || info.name || 'Pengguna', verifyUrl)
+        html: verificationEmailHtml(user.name || info.name || 'Pengguna', verifyUrl, code)
       }).catch((e) => console.error('[Mailer] google verify background error:', e.message));
 
-      return res.render('auth/message', {
+      return res.render('auth/verify-code', {
         title: 'Verifikasi Email',
-        heading: 'Cek Email Kamu',
-        message: `Kami sudah mengirim link verifikasi ke ${email}. Klik link tersebut sebelum login. Cek juga folder spam.`,
-        linkUrl: '/login',
-        linkText: 'Kembali ke Login',
-        email
+        email,
+        token,
+        code: '',
+        error: null
       });
     }
 

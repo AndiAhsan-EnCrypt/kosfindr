@@ -1,0 +1,48 @@
+<%- include('../partials/header') %>
+
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6">
+      <div class="card border-0 shadow-lg">
+        <div class="card-body p-5 text-center">
+          <div class="auth-icon bg-primary bg-opacity-10 rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" style="width: 70px; height: 70px;">
+            <i class="bi bi-shield-check fs-2 text-primary"></i>
+          </div>
+          <h4 class="fw-bold mb-2">Verifikasi Email</h4>
+          <p class="text-muted mb-3">Masukkan kode 6 digit yang kami kirim ke <strong><%= email || 'email kamu' %></strong>.</p>
+
+          <% if (typeof devMessage !== 'undefined' && devMessage) { %>
+            <div class="alert alert-warning text-start small"><%= devMessage %></div>
+          <% } %>
+          <% if (typeof error !== 'undefined' && error) { %>
+            <div class="alert alert-danger text-start small"><%= error %></div>
+          <% } %>
+
+          <form action="/verify-email" method="POST" class="text-start">
+            <input type="hidden" name="email" value="<%= email || '' %>">
+            <div class="mb-3">
+              <label class="form-label fw-semibold">Kode Verifikasi</label>
+              <input type="text" name="code" class="form-control form-control-lg text-center" inputmode="numeric" maxlength="6" placeholder="123456" value="<%= code || '' %>" required>
+              <small class="text-muted">Kode berlaku 10 menit.</small>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 rounded-pill">Verifikasi</button>
+          </form>
+
+          <hr class="my-4">
+
+          <p class="small text-muted mb-2">Tidak menerima email?</p>
+          <form action="/resend-verification" method="POST">
+            <input type="hidden" name="email" value="<%= email || '' %>">
+            <button type="submit" class="btn btn-outline-secondary btn-sm rounded-pill">Kirim Ulang Kode</button>
+          </form>
+
+          <div class="mt-3">
+            <a href="/login" class="small text-decoration-none">Kembali ke Login</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>
