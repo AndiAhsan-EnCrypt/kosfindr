@@ -499,8 +499,8 @@ router.get('/auth/google/callback', isGuest, async (req, res) => {
     });
     const info = await infoRes.json();
     const email = normalizeEmail(info.email);
-    if (!email || !info.email_verified) {
-      req.flash('error', 'Email Google belum terverifikasi.');
+    if (!email) {
+      req.flash('error', 'Email Google tidak tersedia.');
       return res.redirect('/login');
     }
 
@@ -512,14 +512,47 @@ router.get('/auth/google/callback', isGuest, async (req, res) => {
         password: crypto.randomBytes(24).toString('hex'),
         phone: null,
         role: 'mahasiswa',
-        email_verified: true,
+        email_verified: false,
         google_id: info.sub,
         provider: 'google'
       });
       user = await User.findById(userId);
     } else {
       await User.linkGoogle(user.id, info.sub);
-      user.email_verified = 1;
+      user.email_verified = user.email_verified || 0;
+    }
+
+    // Wajib verifikasi via email (kirim link verifikasi dari aplikasi)
+    if (!user.email_verified) {
+      const token = randomToken();
+      await User.setVerificationToken(user.id, token, new Date(Date.now() + 24 * 60 * 60 * 1000));
+      const verifyUrl = `${baseUrl(req)}/verify-email?token=${token}`;
+
+      if (!isMailerConfigured()) {
+        return res.render('auth/message', {
+          title: 'Verifikasi Email',
+          heading: 'Cek Email Kamu (Mode Dev)',
+          message: 'Akun Google terdeteksi. SMTP belum dikonfigurasi, jadi klik link verifikasi di bawah ini untuk menyelesaikan verifikasi.',
+          linkUrl: verifyUrl,
+          linkText: 'Verifikasi Sekarang',
+          email
+        });
+      }
+
+      sendMail({
+        to: email,
+        subject: 'Verifikasi Email KosFindr (Login Google)',
+        html: verificationEmailHtml(user.name || info.name || 'Pengguna', verifyUrl)
+      }).catch((e) => console.error('[Mailer] google verify background error:', e.message));
+
+      return res.render('auth/message', {
+        title: 'Verifikasi Email',
+        heading: 'Cek Email Kamu',
+        message: `Kami sudah mengirim link verifikasi ke ${email}. Klik link tersebut sebelum login. Cek juga folder spam.`,
+        linkUrl: '/login',
+        linkText: 'Kembali ke Login',
+        email
+      });
     }
 
     req.session.user = {

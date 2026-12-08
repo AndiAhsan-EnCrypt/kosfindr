@@ -97,10 +97,10 @@ class User {
     );
   }
 
-  // Hubungkan akun dengan Google
+  // Hubungkan akun dengan Google (tidak langsung verifikasi; verifikasi dilakukan via email link dari aplikasi)
   static async linkGoogle(id, googleId) {
     await db.query(
-      'UPDATE users SET google_id = ?, email_verified = 1, provider = COALESCE(provider, ?) WHERE id = ?',
+      'UPDATE users SET google_id = ?, provider = COALESCE(provider, ?) WHERE id = ?',
       [googleId, 'google', id]
     );
   }
