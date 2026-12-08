@@ -57,13 +57,50 @@
                 <% if ((b.status === 'rejected' || b.status === 'cancelled') && b.notes) { %><div class="small text-danger mt-1"><strong>Alasan:</strong> <%= b.notes %></div><% } %>
               </td>
               <td>
+                <% if (b.status === 'pending_verification') { %>
+                  <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="mb-2">
+                    <input type="hidden" name="action" value="approve_verify">
+                    <button class="btn btn-sm btn-success w-100 mb-1">Setujui Verifikasi</button>
+                  </form>
+                  <details class="mb-2">
+                    <summary class="small text-muted">Tolak (isi alasan)</summary>
+                    <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="mt-1">
+                      <input type="hidden" name="action" value="reject">
+                      <textarea name="note" class="form-control form-control-sm mb-1" rows="2" placeholder="Alasan tolak (wajib)" required></textarea>
+                      <button class="btn btn-sm btn-danger w-100">Kirim Tolak</button>
+                    </form>
+                  </details>
+                <% } else if (b.status === 'pending_confirmation') { %>
+                  <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="mb-2">
+                    <input type="hidden" name="action" value="approve_payment">
+                    <button class="btn btn-sm btn-success w-100 mb-1">Konfirmasi DP</button>
+                  </form>
+                  <details class="mb-2">
+                    <summary class="small text-muted">Tolak bukti</summary>
+                    <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="mt-1">
+                      <input type="hidden" name="action" value="reject_payment">
+                      <textarea name="note" class="form-control form-control-sm mb-1" rows="2" placeholder="Alasan tolak (wajib)" required></textarea>
+                      <button class="btn btn-sm btn-danger w-100">Kirim Tolak</button>
+                    </form>
+                  </details>
+                <% } else if (b.status === 'approved') { %>
+                  <details class="mb-2">
+                    <summary class="small text-muted">Batalkan (alasan wajib)</summary>
+                    <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="mt-1">
+                      <input type="hidden" name="action" value="cancel">
+                      <textarea name="note" class="form-control form-control-sm mb-1" rows="2" placeholder="Alasan batalkan (wajib)" required></textarea>
+                      <button class="btn btn-sm btn-outline-secondary w-100">Batalkan</button>
+                    </form>
+                  </details>
+                <% } else { %>
+                  <div class="small text-muted mb-2">-</div>
+                <% } %>
                 <div class="d-flex flex-wrap gap-1">
-                  <a href="/admin/bookings/<%= b.id %>/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
+                  <a href="/admin/bookings/<%= b.id %>/edit" class="btn btn-sm btn-outline-primary" title="Edit"><i class="bi bi-pencil"></i></a>
                   <form action="/admin/bookings/<%= b.id %>?_method=DELETE" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus booking ini?')">
-                    <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
+                    <button class="btn btn-sm btn-outline-danger" title="Hapus"><i class="bi bi-trash"></i></button>
                   </form>
                 </div>
-                <div class="small text-muted mt-1">Kelola status via menu Pemilik atau edit detail.</div>
               </td>
             </tr>
           <% }) %>
