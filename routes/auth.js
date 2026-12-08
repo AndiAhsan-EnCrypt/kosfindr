@@ -46,11 +46,12 @@ function verificationEmailHtml(name, link, code) {
   return `
     <h2>Halo ${name}!</h2>
     <p>Terima kasih sudah mendaftar di <strong>KosFindr</strong>.</p>
-    <p>Kode verifikasi kamu:</p>
-    <p style="font-size:28px;font-weight:800;letter-spacing:4px;">${code || ''}</p>
-    <p>Atau klik tombol di bawah ini:</p>
+    <p><strong>Masukkan kode ini di aplikasi KosFindr:</strong></p>
+    <p style="font-size:32px;font-weight:800;letter-spacing:6px;margin:8px 0 16px;">${code || ''}</p>
+    <p style="color:#555;font-size:14px;">Kode berlaku <strong>10 menit</strong>. Jangan bagikan kode ini ke siapa pun.</p>
+    <hr style="border:none;border-top:1px solid #eee;margin:16px 0;">
+    <p style="font-size:14px;color:#555;">Atau klik link berikut untuk verifikasi langsung (berlaku 24 jam):</p>
     <p><a href="${link}" style="display:inline-block;padding:12px 24px;background:#4361ee;color:#fff;text-decoration:none;border-radius:24px;">Verifikasi Email</a></p>
-    <p>Link berlaku 24 jam. Kode berlaku 10 menit.</p>
     <br><p>Salam,<br>Tim KosFindr</p>
   `;
 }
