@@ -52,16 +52,12 @@ function addYears(dateStr, years) {
 }
 
 // POST /booking
-router.post('/', isAuthenticated, uploadProof.single('payment_proof'), async (req, res) => {
+router.post('/', isAuthenticated, async (req, res) => {
   try {
     const { kos_id, guest_name, guest_contact, rooms_count, duration_type, duration_count, start_date, notes } = req.body;
     const kos = await Kos.findById(kos_id);
     if (!kos || kos.status !== 'active') {
       req.flash('error', 'Kos tidak tersedia.');
-      return res.redirect('back');
-    }
-    if (!req.file) {
-      req.flash('error', 'Bukti transfer DP wajib diunggah.');
       return res.redirect('back');
     }
     const rooms = parseInt(rooms_count) || 1;
@@ -105,18 +101,9 @@ router.post('/', isAuthenticated, uploadProof.single('payment_proof'), async (re
       end_date,
       total_price,
       dp_amount,
-      payment_proof: req.file ? req.file.filename : null,
       notes: notes || null
     });
-    const dpText = `Rp ${Number(dp_amount).toLocaleString('id-ID')}`;
-    let payText = '';
-    if (kos.payment_bank || kos.payment_account_no || kos.payment_account_name) {
-      payText = ` Transfer ke: ${kos.payment_bank || '-'} ${kos.payment_account_no || ''} a/n ${kos.payment_account_name || '-'}.`;
-      if (kos.payment_note) payText += ` Catatan: ${kos.payment_note}.`;
-    } else {
-      payText = ' Hubungi pemilik untuk instruksi transfer DP.';
-    }
-    req.flash('success', `Pengajuan sewa berhasil. DP ${Math.round(DP_PERCENT * 100)}% (${dpText}) sudah diunggah, menunggu konfirmasi pemilik.${payText}`);
+    req.flash('success', 'Pengajuan sewa berhasil dikirim. Menunggu verifikasi pemilik (maks. 3x24 jam). Setelah disetujui, kamu akan diminta upload bukti DP.');
     res.redirect('/booking/my');
   } catch (err) {
     console.error(err);
@@ -160,7 +147,36 @@ router.get('/owner', isPemilik, async (req, res) => {
   }
 });
 
-// POST /booking/owner/:id/status
+// POST /booking/:id/payment-proof (user upload bukti DP saat waiting_payment)
+router.post('/:id/payment-proof', isAuthenticated, uploadProof.single('payment_proof'), async (req, res) => {
+  try {
+    const booking = await Booking.findById(req.params.id);
+    if (!booking || booking.user_id !== req.session.user.id) {
+      req.flash('error', 'Booking tidak ditemukan.');
+      return res.redirect('/booking/my');
+    }
+    if (booking.status !== 'waiting_payment') {
+      req.flash('error', 'Bukti DP hanya bisa diunggah saat status menunggu pembayaran.');
+      return res.redirect('/booking/my');
+    }
+    if (!req.file) {
+      req.flash('error', 'File bukti transfer wajib diunggah.');
+      return res.redirect('/booking/my');
+    }
+    await require('../config/database').query(
+      'UPDATE bookings SET payment_proof = ?, status = ?, dp_confirmed = 0, notes = ? WHERE id = ?',
+      [req.file.filename, 'pending_confirmation', booking.notes || null, req.params.id]
+    );
+    req.flash('success', 'Bukti DP berhasil diunggah. Menunggu konfirmasi pemilik.');
+    res.redirect('/booking/my');
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal mengunggah bukti DP.');
+    res.redirect('/booking/my');
+  }
+});
+
+// POST /booking/owner/:id/status (legacy/simple actions by status)
 router.post('/owner/:id/status', isPemilik, async (req, res) => {
   try {
     const booking = await Booking.findById(req.params.id);
@@ -174,22 +190,50 @@ router.post('/owner/:id/status', isPemilik, async (req, res) => {
       req.flash('error', 'Akses ditolak.');
       return res.redirect('/booking/owner');
     }
-    const { status } = req.body;
-    if (!['approved', 'rejected', 'cancelled'].includes(status)) {
-      req.flash('error', 'Status tidak valid.');
-      return res.redirect('/booking/owner');
-    }
+    const { action } = req.body;
     const note = (req.body.note || '').trim();
-    if ((status === 'rejected' || status === 'cancelled') && !note) {
-      req.flash('error', 'Alasan/ catatan wajib diisi saat menolak atau membatalkan booking.');
-      return res.redirect('/booking/owner');
-    }
-    await Booking.updateStatus(req.params.id, status, note || booking.notes || null);
-    if (status === 'approved') {
-      const updated = await Kos.findById(booking.kos_id);
-      req.flash('success', `Booking disetujui. Sisa kamar ${updated ? updated.name : 'kos'}: ${updated ? updated.rooms_available : '-'}.`);
+    if (booking.status === 'pending_verification') {
+      if (action === 'approve_verify') {
+        await Booking.updateStatus(req.params.id, 'waiting_payment', booking.notes || null);
+        req.flash('success', 'Verifikasi disetujui. Pemohon diminta melakukan pembayaran/upload bukti DP.');
+      } else if (action === 'reject') {
+        if (!note) {
+          req.flash('error', 'Alasan penolakan wajib diisi.');
+          return res.redirect('/booking/owner');
+        }
+        await Booking.updateStatus(req.params.id, 'rejected', note);
+        req.flash('success', 'Pengajuan ditolak (alasan tercatat).');
+      } else {
+        req.flash('error', 'Aksi tidak valid.');
+      }
+    } else if (booking.status === 'pending_confirmation') {
+      if (action === 'approve_payment') {
+        await Booking.updateStatus(req.params.id, 'approved', note || booking.notes || null);
+        const updated = await Kos.findById(booking.kos_id);
+        req.flash('success', `DP dikonfirmasi. Booking disetujui. Sisa kamar: ${updated ? updated.rooms_available : '-'}.`);
+      } else if (action === 'reject_payment' || action === 'reject') {
+        if (!note) {
+          req.flash('error', 'Alasan penolakan wajib diisi.');
+          return res.redirect('/booking/owner');
+        }
+        await Booking.updateStatus(req.params.id, 'rejected', note);
+        req.flash('success', 'Bukti ditolak (alasan tercatat).');
+      } else {
+        req.flash('error', 'Aksi tidak valid.');
+      }
+    } else if (booking.status === 'approved') {
+      if (action === 'cancel') {
+        if (!note) {
+          req.flash('error', 'Alasan pembatalan wajib diisi.');
+          return res.redirect('/booking/owner');
+        }
+        await Booking.updateStatus(req.params.id, 'cancelled', note);
+        req.flash('success', 'Booking dibatalkan (alasan tercatat).');
+      } else {
+        req.flash('error', 'Aksi tidak valid.');
+      }
     } else {
-      req.flash('success', 'Status booking diperbarui (alasan tercatat).');
+      req.flash('error', 'Tidak ada aksi untuk status saat ini.');
     }
     res.redirect('/booking/owner');
   } catch (err) {

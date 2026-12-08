@@ -40,15 +40,25 @@
                 <% } %>
               </td>
               <td>
-                <span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>">
-                  <%= b.status==='pending'?'Menunggu Konfirmasi DP':(b.status==='approved'?'Disetujui (DP Dikonfirmasi)':(b.status==='rejected'?'Ditolak':'Dibatalkan')) %>
-                </span>
-                <% if (b.status === 'approved' && b.dp_confirmed) { %>
-                  <div class="small text-success">DP terkonfirmasi oleh pemilik</div>
-                <% } %>
-                <% if (b.status === 'pending') { %>
-                  <div class="small text-muted mt-1">Estimasi konfirmasi pemilik: 1–3 hari kerja. Simpan bukti transfer.</div>
-                <% } %>
+                <% if (b.status==='pending_verification'){ %><span class="badge bg-warning text-dark">Menunggu Verifikasi Data</span>
+                  <div class="small text-muted mt-1">Pemilik memverifikasi data (maks. 3x24 jam).</div>
+                <% } else if (b.status==='waiting_payment'){ %><span class="badge bg-info text-dark">Disetujui Verifikasi</span>
+                  <div class="small text-muted mt-1">Lakukan pembayaran DP lalu upload bukti.</div>
+                  <% if (b.payment_bank || b.payment_account_no || b.payment_account_name) { %>
+                    <div class="small mt-1"><strong>Transfer ke:</strong> <%= b.payment_bank || '-' %> <%= b.payment_account_no || '' %> a/n <%= b.payment_account_name || '-' %></div>
+                  <% } %>
+                  <% if (b.payment_note) { %><div class="small text-muted"><%= b.payment_note %></div><% } %>
+                  <form action="/booking/<%= b.id %>/payment-proof" method="POST" enctype="multipart/form-data" class="mt-2">
+                    <input type="file" name="payment_proof" class="form-control form-control-sm mb-1" accept="image/jpeg,image/png,image/webp" required>
+                    <button class="btn btn-sm btn-primary">Upload Bukti DP</button>
+                  </form>
+                <% } else if (b.status==='pending_confirmation'){ %><span class="badge bg-warning">Menunggu Konfirmasi DP</span>
+                  <div class="small text-muted mt-1">Pemilik sedang memeriksa bukti DP.</div>
+                  <% if (b.payment_proof) { %><div><a href="/uploads/booking/<%= b.payment_proof %>" target="_blank" class="small">Lihat bukti</a></div><% } %>
+                <% } else if (b.status==='approved'){ %><span class="badge bg-success">Disetujui</span>
+                  <% if (b.dp_confirmed) { %><div class="small text-success">DP terkonfirmasi</div><% } %>
+                <% } else if (b.status==='rejected'){ %><span class="badge bg-danger">Ditolak</span>
+                <% } else { %><span class="badge bg-secondary">Dibatalkan</span><% } %>
                 <% if ((b.status === 'rejected' || b.status === 'cancelled') && b.notes) { %>
                   <div class="small text-danger mt-1"><strong>Alasan:</strong> <%= b.notes %></div>
                 <% } %>

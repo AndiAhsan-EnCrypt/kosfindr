@@ -90,7 +90,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   dp_amount INT NOT NULL DEFAULT 0,
   payment_proof VARCHAR(255) DEFAULT NULL,
   dp_confirmed TINYINT(1) NOT NULL DEFAULT 0,
-  status ENUM('pending', 'approved', 'rejected', 'cancelled') NOT NULL DEFAULT 'pending',
+  status ENUM('pending_verification','waiting_payment','pending_confirmation','approved','rejected','cancelled') NOT NULL DEFAULT 'pending_verification',
   notes TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

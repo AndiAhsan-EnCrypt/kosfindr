@@ -35,7 +35,7 @@ const Booking = {
   async create(data) {
     const [result] = await db.query(
       `INSERT INTO bookings (kos_id, user_id, guest_name, guest_contact, rooms_count, duration_type, duration_count, start_date, end_date, total_price, dp_amount, payment_proof, status, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_verification', ?)`,
       [
         data.kos_id,
         data.user_id || null,
@@ -48,7 +48,7 @@ const Booking = {
         data.end_date,
         data.total_price,
         data.dp_amount || 0,
-        data.payment_proof || null,
+        null,
         data.notes || null
       ]
     );
@@ -56,13 +56,12 @@ const Booking = {
   },
 
   async getBookedRoomsInRange(kosId, startDate, endDate) {
-    // Hanya booking pending yang belum mengurangi rooms_available.
-    // Booking approved sudah dikurangi dari rooms_available saat disetujui.
+    // Menahan slot: status sebelum approved (belum mengurangi stok kos).
     const [rows] = await db.query(
       `SELECT COALESCE(SUM(rooms_count), 0) AS booked
        FROM bookings
        WHERE kos_id = ?
-         AND status = 'pending'
+         AND status IN ('pending_verification','waiting_payment','pending_confirmation')
          AND NOT (end_date < ? OR start_date > ?)`,
       [kosId, startDate, endDate]
     );
@@ -133,14 +132,12 @@ const Booking = {
       [status, dpConfirmed, notesVal, id]
     );
 
-    // Kamar berkurang saat DP dikonfirmasi / disetujui.
     if (status === 'approved' && !wasApproved) {
       await db.query(
         'UPDATE kos SET rooms_available = GREATEST(rooms_available - ?, 0) WHERE id = ?',
         [booking.rooms_count, booking.kos_id]
       );
     } else if (wasApproved && status !== 'approved') {
-      // Batal/tolak setelah disetujui -> kamar dikembalikan.
       await db.query(
         'UPDATE kos SET rooms_available = rooms_available + ? WHERE id = ?',
         [booking.rooms_count, booking.kos_id]

@@ -44,41 +44,23 @@
                 <% } %>
               </td>
               <td>
-                <span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status==='pending'?'Menunggu Konfirmasi DP':(b.status==='approved'?'Disetujui (DP Dikonfirmasi)':(b.status==='rejected'?'Ditolak':'Dibatalkan')) %></span>
+                <% if (b.status==='pending_verification'){ %><span class="badge bg-warning text-dark">Menunggu Verifikasi Data</span>
+                <% } else if (b.status==='waiting_payment'){ %><span class="badge bg-info text-dark">Menunggu Pembayaran</span>
+                <% } else if (b.status==='pending_confirmation'){ %><span class="badge bg-warning">Menunggu Konfirmasi DP</span>
+                <% } else if (b.status==='approved'){ %><span class="badge bg-success">Disetujui</span>
+                <% } else if (b.status==='rejected'){ %><span class="badge bg-danger">Ditolak</span>
+                <% } else { %><span class="badge bg-secondary">Dibatalkan</span><% } %>
                 <% if (b.updated_at) { %><div class="small text-muted mt-1">Update: <%= String(b.updated_at).slice(0,19).replace('T',' ') %></div><% } %>
-                <% if (b.status === 'pending') { %><div class="small text-muted mt-1">Cek bukti DP sebelum approve.</div><% } %>
                 <% if ((b.status === 'rejected' || b.status === 'cancelled') && b.notes) { %><div class="small text-danger mt-1"><strong>Alasan:</strong> <%= b.notes %></div><% } %>
               </td>
               <td>
                 <div class="d-flex flex-wrap gap-1">
-                  <% if (b.status === 'pending') { %>
-                    <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
-                      <input type="hidden" name="status" value="approved">
-                      <button class="btn btn-sm btn-success">Approve</button>
-                    </form>
-                    <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
-                      <input type="hidden" name="status" value="rejected">
-                      <button class="btn btn-sm btn-danger">Reject</button>
-                    </form>
-                    <details class="w-100 mt-1">
-                      <summary class="small text-muted">Alasan reject (wajib)</summary>
-                      <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="mt-1">
-                        <input type="hidden" name="status" value="rejected">
-                        <textarea name="note" class="form-control form-control-sm mb-1" rows="2" placeholder="Alasan tolak" required></textarea>
-                        <button class="btn btn-sm btn-danger">Kirim Reject</button>
-                      </form>
-                    </details>
-                  <% } else if (b.status === 'approved') { %>
-                    <form action="/admin/bookings/<%= b.id %>/status" method="POST" class="d-inline">
-                      <input type="hidden" name="status" value="cancelled">
-                      <button class="btn btn-sm btn-outline-secondary">Batalkan</button>
-                    </form>
-                  <% } %>
                   <a href="/admin/bookings/<%= b.id %>/edit" class="btn btn-sm btn-outline-primary"><i class="bi bi-pencil"></i></a>
                   <form action="/admin/bookings/<%= b.id %>?_method=DELETE" method="POST" class="d-inline" onsubmit="return confirm('Yakin hapus booking ini?')">
                     <button class="btn btn-sm btn-outline-danger"><i class="bi bi-trash"></i></button>
                   </form>
                 </div>
+                <div class="small text-muted mt-1">Kelola status via menu Pemilik atau edit detail.</div>
               </td>
             </tr>
           <% }) %>
