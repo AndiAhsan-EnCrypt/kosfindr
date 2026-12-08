@@ -201,7 +201,7 @@ router.get('/my', isAuthenticated, async (req, res) => {
       `SELECT b.id, b.kos_id, b.rooms_count, b.duration_type, b.duration_count,
               DATE_FORMAT(b.start_date, '%Y-%m-%d') AS start_date,
               DATE_FORMAT(b.end_date, '%Y-%m-%d') AS end_date,
-              b.total_price, b.dp_amount, b.payment_proof, b.status, b.dp_confirmed, b.created_at, b.updated_at,
+              b.total_price, b.dp_amount, b.payment_proof, b.ktp_image, b.status, b.dp_confirmed, b.created_at, b.updated_at,
               k.name AS kos_name, k.city,
               k.payment_bank, k.payment_account_no, k.payment_account_name, k.payment_note
        FROM bookings b JOIN kos k ON b.kos_id = k.id

@@ -35,8 +35,11 @@
                 <% if (b.payment_note) { %>
                   <div class="small text-muted"><%= b.payment_note %></div>
                 <% } %>
+                <% if (b.ktp_image) { %>
+                  <div><a href="/uploads/ktp/<%= b.ktp_image %>" target="_blank" class="small">Lihat KTP</a></div>
+                <% } %>
                 <% if (b.payment_proof) { %>
-                  <div><a href="/uploads/booking/<%= b.payment_proof %>" target="_blank" class="small">Lihat bukti</a></div>
+                  <div><a href="/uploads/booking/<%= b.payment_proof %>" target="_blank" class="small">Lihat bukti DP</a></div>
                 <% } %>
               </td>
               <td>
