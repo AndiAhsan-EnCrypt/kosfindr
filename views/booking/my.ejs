@@ -26,7 +26,15 @@
               <td><%= String(b.start_date).slice(0,10) %> s/d <%= String(b.end_date).slice(0,10) %></td>
               <td>Rp <%= Number(b.total_price).toLocaleString('id-ID') %></td>
               <td>
-                Rp <%= Number(b.dp_amount || 0).toLocaleString('id-ID') %>
+                <div class="fw-semibold">DP: Rp <%= Number(b.dp_amount || 0).toLocaleString('id-ID') %></div>
+                <% if (b.payment_bank || b.payment_account_no || b.payment_account_name) { %>
+                  <div class="small mt-1">
+                    Transfer ke: <%= b.payment_bank || '-' %> <%= b.payment_account_no || '' %> a/n <%= b.payment_account_name || '-' %>
+                  </div>
+                <% } %>
+                <% if (b.payment_note) { %>
+                  <div class="small text-muted"><%= b.payment_note %></div>
+                <% } %>
                 <% if (b.payment_proof) { %>
                   <div><a href="/uploads/booking/<%= b.payment_proof %>" target="_blank" class="small">Lihat bukti</a></div>
                 <% } %>
@@ -37,6 +45,12 @@
                 </span>
                 <% if (b.status === 'approved' && b.dp_confirmed) { %>
                   <div class="small text-success">DP terkonfirmasi oleh pemilik</div>
+                <% } %>
+                <% if (b.status === 'pending') { %>
+                  <div class="small text-muted mt-1">Estimasi konfirmasi pemilik: 1–3 hari kerja. Simpan bukti transfer.</div>
+                <% } %>
+                <% if (b.updated_at) { %>
+                  <div class="small text-muted mt-1">Update: <%= String(b.updated_at).slice(0,19).replace('T',' ') %></div>
                 <% } %>
               </td>
             </tr>

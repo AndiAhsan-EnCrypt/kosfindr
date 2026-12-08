@@ -34,13 +34,20 @@
               <td>Rp <%= Number(b.total_price).toLocaleString('id-ID') %></td>
               <td>
                 Rp <%= Number(b.dp_amount || 0).toLocaleString('id-ID') %>
+                <% if (b.payment_bank || b.payment_account_no || b.payment_account_name) { %>
+                  <div class="small text-muted">Tujuan: <%= b.payment_bank || '' %> <%= b.payment_account_no || '' %> a/n <%= b.payment_account_name || '' %></div>
+                <% } %>
                 <% if (b.payment_proof) { %>
                   <div><a href="/uploads/booking/<%= b.payment_proof %>" target="_blank" class="small">Lihat bukti</a></div>
                 <% } else { %>
                   <div class="small text-muted">Tidak ada bukti</div>
                 <% } %>
               </td>
-              <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status==='pending'?'Menunggu Konfirmasi DP':(b.status==='approved'?'Disetujui (DP Dikonfirmasi)':b.status) %></span></td>
+              <td>
+                <span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status==='pending'?'Menunggu Konfirmasi DP':(b.status==='approved'?'Disetujui (DP Dikonfirmasi)':(b.status==='rejected'?'Ditolak':'Dibatalkan')) %></span>
+                <% if (b.updated_at) { %><div class="small text-muted mt-1">Update: <%= String(b.updated_at).slice(0,19).replace('T',' ') %></div><% } %>
+                <% if (b.status === 'pending') { %><div class="small text-muted mt-1">Cek bukti DP sebelum approve.</div><% } %>
+              </td>
               <td>
                 <div class="d-flex flex-wrap gap-1">
                   <% if (b.status === 'pending') { %>
