@@ -279,24 +279,24 @@
             <i class="bi bi-calculator me-1"></i>Sewa Kamar
             <span class="badge bg-warning text-dark ms-1">DP 30%</span>
           </h6>
-          <form action="/booking" method="POST" class="small" id="rentForm">
+          <form action="/booking/apply" method="POST" class="small" id="rentForm">
             <input type="hidden" name="kos_id" value="<%= kos.id %>">
             <div class="d-flex justify-content-between mb-2">
               <span class="text-muted">Harga per kamar / bulan</span>
               <strong>Rp <%= Number(kos.price_monthly || 0).toLocaleString('id-ID') %></strong>
             </div>
             <div class="alert alert-light border small mb-2">
-              <div class="fw-semibold mb-1">Alur pengajuan (seperti Mamikos):</div>
+              <div class="fw-semibold mb-1">Alur pengajuan:</div>
               <ol class="mb-0 ps-3">
-                <li>Ajukan sewa + lengkapi data (di sini).</li>
+                <li>Isi pilihan sewa di sini, lalu klik <strong>Ajukan Sewa</strong>.</li>
+                <li>Lengkapi data diri + upload <strong>foto KTP</strong> di halaman berikutnya.</li>
                 <li>Tunggu verifikasi pemilik (maks. 3x24 jam).</li>
-                <li>Jika disetujui, lakukan pembayaran DP sesuai instruksi, lalu upload bukti di <strong>Booking Saya</strong>.</li>
-                <li>Pemilik konfirmasi DP, lalu check-in sesuai kesepakatan.</li>
+                <li>Jika disetujui, bayar DP sesuai instruksi lalu upload bukti di <strong>Booking Saya</strong>.</li>
               </ol>
             </div>
             <% if (kos.payment_bank || kos.payment_account_no || kos.payment_account_name) { %>
               <div class="alert alert-info small mb-2">
-                <div class="fw-semibold mb-1"><i class="bi bi-bank me-1"></i>Instruksi DP (akan tampil setelah verifikasi disetujui):</div>
+                <div class="fw-semibold mb-1"><i class="bi bi-bank me-1"></i>Instruksi DP (setelah verifikasi disetujui):</div>
                 <% if (kos.payment_bank) { %><div>Bank/E-Wallet: <strong><%= kos.payment_bank %></strong></div><% } %>
                 <% if (kos.payment_account_no) { %><div>No. Rek/E-Wallet: <strong><%= kos.payment_account_no %></strong></div><% } %>
                 <% if (kos.payment_account_name) { %><div>Atas Nama: <strong><%= kos.payment_account_name %></strong></div><% } %>
@@ -304,7 +304,7 @@
               </div>
             <% } else { %>
               <div class="alert alert-secondary small mb-2">
-                <i class="bi bi-info-circle me-1"></i>Instruksi pembayaran akan diinformasikan pemilik setelah verifikasi disetujui (atau hubungi via WhatsApp).
+                <i class="bi bi-info-circle me-1"></i>Instruksi pembayaran akan diinformasikan pemilik setelah verifikasi disetujui.
               </div>
             <% } %>
             <div class="mb-2">
@@ -330,7 +330,7 @@
             <div class="alert alert-light border small mb-2" id="simCalc">-</div>
             <div class="alert alert-warning small mb-2">
               <div class="fw-semibold">Estimasi DP (30%): <span id="dpAmount">-</span></div>
-              <div class="text-muted">DP dibayarkan setelah pengajuan kamu disetujui verifikasi oleh pemilik (upload bukti di Booking Saya).</div>
+              <div class="text-muted">DP dibayarkan setelah pengajuan disetujui verifikasi, lalu upload bukti di Booking Saya.</div>
             </div>
             <div class="text-muted mb-2">
               Sisa kamar: <strong id="simRemain"><%= Number(kos.rooms_available) || 0 %></strong>
@@ -339,18 +339,6 @@
 
             <% if (user && user.role !== 'pemilik' && user.role !== 'admin') { %>
               <hr>
-              <div class="mb-2">
-                <label class="form-label mb-1">Nama</label>
-                <input type="text" name="guest_name" class="form-control form-control-sm" value="<%= user.name %>" required>
-              </div>
-              <div class="mb-2">
-                <label class="form-label mb-1">Kontak (WA/HP)</label>
-                <input type="text" name="guest_contact" class="form-control form-control-sm" value="<%= user.phone || '' %>" required>
-              </div>
-              <div class="mb-2">
-                <label class="form-label mb-1">Catatan (opsional)</label>
-                <textarea name="notes" class="form-control form-control-sm" rows="2"></textarea>
-              </div>
               <button type="submit" class="btn btn-primary w-100 rounded-pill btn-sm">
                 <i class="bi bi-send me-1"></i>Ajukan Sewa
               </button>

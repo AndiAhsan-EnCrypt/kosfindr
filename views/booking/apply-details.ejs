@@ -1,0 +1,62 @@
+<%- include('../partials/header') %>
+
+<div class="container py-5" style="max-width: 720px;">
+  <a href="/kos/<%= kos.id %>" class="btn btn-outline-secondary btn-sm rounded-pill mb-4">
+    <i class="bi bi-arrow-left me-1"></i>Kembali ke detail kos
+  </a>
+
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-4">
+      <h4 class="fw-bold mb-3"><i class="bi bi-clipboard-check me-2 text-primary"></i>Lengkapi Data Pengajuan Sewa</h4>
+      <p class="text-muted small mb-3">Isi data diri sesuai identitas. Setelah ini, pengajuan menunggu verifikasi pemilik (maks. 3x24 jam).</p>
+
+      <div class="alert alert-light border small">
+        <div class="fw-semibold mb-2">Ringkasan pengajuan</div>
+        <div><strong>Kos:</strong> <%= kos.name %> (<%= kos.city %>)</div>
+        <div><strong>Jumlah kamar:</strong> <%= apply.rooms_count %></div>
+        <div><strong>Durasi:</strong> <%= apply.duration_count %> <%= apply.duration_type %></div>
+        <div><strong>Tanggal mulai:</strong> <%= apply.start_date %></div>
+        <div><strong>Tanggal selesai (perkiraan):</strong> <%= apply.end_date %></div>
+        <div><strong>Total sewa:</strong> Rp <%= Number(apply.total_price || 0).toLocaleString('id-ID') %></div>
+        <div class="mt-1"><strong>Estimasi DP (30%):</strong> Rp <%= Number(apply.dp_amount || 0).toLocaleString('id-ID') %></div>
+      </div>
+
+      <% if (kos.payment_bank || kos.payment_account_no || kos.payment_account_name) { %>
+        <div class="alert alert-info small">
+          <div class="fw-semibold mb-1"><i class="bi bi-bank me-1"></i>Instruksi DP (setelah verifikasi disetujui):</div>
+          <% if (kos.payment_bank) { %><div>Bank/E-Wallet: <strong><%= kos.payment_bank %></strong></div><% } %>
+          <% if (kos.payment_account_no) { %><div>No. Rek/E-Wallet: <strong><%= kos.payment_account_no %></strong></div><% } %>
+          <% if (kos.payment_account_name) { %><div>Atas Nama: <strong><%= kos.payment_account_name %></strong></div><% } %>
+          <% if (kos.payment_note) { %><div class="text-muted mt-1"><%= kos.payment_note %></div><% } %>
+        </div>
+      <% } %>
+
+      <form action="/booking/apply/submit" method="POST" enctype="multipart/form-data" class="mt-3">
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Nama lengkap <span class="text-danger">*</span></label>
+          <input type="text" name="guest_name" class="form-control" value="<%= user.name || '' %>" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Kontak (WA/HP) <span class="text-danger">*</span></label>
+          <input type="text" name="guest_contact" class="form-control" value="<%= user.phone || '' %>" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Foto KTP <span class="text-danger">*</span></label>
+          <input type="file" name="ktp_image" class="form-control" accept="image/jpeg,image/png,image/webp" required>
+          <div class="form-text">Format JPG/PNG/WebP, maks. 5MB. Data digunakan untuk verifikasi pemilik.</div>
+        </div>
+        <div class="mb-3">
+          <label class="form-label fw-semibold">Catatan (opsional)</label>
+          <textarea name="notes" class="form-control" rows="2" placeholder="Contoh: waktu cekin yang diinginkan"></textarea>
+        </div>
+        <div class="d-grid">
+          <button type="submit" class="btn btn-primary rounded-pill">
+            <i class="bi bi-send me-1"></i>Kirim Pengajuan Sewa
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<%- include('../partials/footer') %>

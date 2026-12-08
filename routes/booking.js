@@ -32,6 +32,28 @@ const uploadProof = multer({
   }
 });
 
+// Upload KTP
+const ktpDir = path.join(__dirname, '..', 'public', 'uploads', 'ktp');
+if (!fs.existsSync(ktpDir)) fs.mkdirSync(ktpDir, { recursive: true });
+const ktpStorage = multer.diskStorage({
+  destination: (req, file, cb) => cb(null, ktpDir),
+  filename: (req, file, cb) => {
+    const uniqueName = `ktp-${Date.now()}-${Math.round(Math.random() * 1e6)}${path.extname(file.originalname).toLowerCase()}`;
+    cb(null, uniqueName);
+  }
+});
+const uploadKtp = multer({
+  storage: ktpStorage,
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => {
+    const allowed = /jpeg|jpg|png|webp/;
+    const ext = allowed.test(path.extname(file.originalname).toLowerCase());
+    const mime = allowed.test(file.mimetype);
+    if (ext && mime) return cb(null, true);
+    cb(new Error('Foto KTP harus berupa gambar (jpg, png, webp).'));
+  }
+});
+
 function formatLocalDate(d) {
   const y = d.getFullYear();
   const m = String(d.getMonth() + 1).padStart(2, '0');
@@ -51,10 +73,10 @@ function addYears(dateStr, years) {
   return formatLocalDate(d);
 }
 
-// POST /booking
-router.post('/', isAuthenticated, async (req, res) => {
+// POST /booking/apply - step 1: simpan data awal ke session lalu ke step 2
+router.post('/apply', isAuthenticated, async (req, res) => {
   try {
-    const { kos_id, guest_name, guest_contact, rooms_count, duration_type, duration_count, start_date, notes } = req.body;
+    const { kos_id, rooms_count, duration_type, duration_count, start_date } = req.body;
     const kos = await Kos.findById(kos_id);
     if (!kos || kos.status !== 'active') {
       req.flash('error', 'Kos tidak tersedia.');
@@ -89,26 +111,85 @@ router.post('/', isAuthenticated, async (req, res) => {
     const totalMonths = duration_type === 'tahun' ? durCount * 12 : durCount;
     const total_price = pricePerMonth * rooms * totalMonths;
     const dp_amount = Math.round(total_price * DP_PERCENT);
-    await Booking.create({
+    req.session.bookingApply = {
       kos_id: parseInt(kos_id),
-      user_id: req.session.user.id,
-      guest_name: guest_name || req.session.user.name,
-      guest_contact: guest_contact || req.session.user.phone || '',
       rooms_count: rooms,
       duration_type: duration_type === 'tahun' ? 'tahun' : 'bulan',
       duration_count: durCount,
       start_date,
       end_date,
       total_price,
-      dp_amount,
-      notes: notes || null
+      dp_amount
+    };
+    res.redirect('/booking/apply/details');
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal memproses pengajuan.');
+    res.redirect('back');
+  }
+});
+
+// GET step 2
+router.get('/apply/details', isAuthenticated, async (req, res) => {
+  try {
+    const apply = req.session.bookingApply;
+    if (!apply) {
+      req.flash('error', 'Silakan isi data pengajuan terlebih dahulu.');
+      return res.redirect('/kos');
+    }
+    const kos = await Kos.findById(apply.kos_id);
+    if (!kos) {
+      req.flash('error', 'Kos tidak ditemukan.');
+      return res.redirect('/kos');
+    }
+    res.render('booking/apply-details', {
+      title: 'Lengkapi Data Pengajuan Sewa',
+      kos,
+      apply,
+      user: req.session.user
     });
+  } catch (err) {
+    console.error(err);
+    req.flash('error', 'Gagal memuat halaman.');
+    res.redirect('/kos');
+  }
+});
+
+// POST step 2 submit
+router.post('/apply/submit', isAuthenticated, uploadKtp.single('ktp_image'), async (req, res) => {
+  try {
+    const apply = req.session.bookingApply;
+    if (!apply) {
+      req.flash('error', 'Sesi pengajuan berakhir. Silakan isi ulang.');
+      return res.redirect('/kos');
+    }
+    if (!req.file) {
+      req.flash('error', 'Foto KTP wajib diunggah.');
+      return res.redirect('/booking/apply/details');
+    }
+    const { guest_name, guest_contact, notes } = req.body;
+    await Booking.create({
+      kos_id: apply.kos_id,
+      user_id: req.session.user.id,
+      guest_name: guest_name || req.session.user.name,
+      guest_contact: guest_contact || req.session.user.phone || '',
+      rooms_count: apply.rooms_count,
+      duration_type: apply.duration_type,
+      duration_count: apply.duration_count,
+      start_date: apply.start_date,
+      end_date: apply.end_date,
+      total_price: apply.total_price,
+      dp_amount: apply.dp_amount,
+      notes: notes || null,
+      ktp_image: req.file.filename
+    });
+    delete req.session.bookingApply;
     req.flash('success', 'Pengajuan sewa berhasil dikirim. Menunggu verifikasi pemilik (maks. 3x24 jam). Setelah disetujui, kamu akan diminta upload bukti DP.');
     res.redirect('/booking/my');
   } catch (err) {
     console.error(err);
-    req.flash('error', 'Gagal mengajukan booking.');
-    res.redirect('back');
+    req.flash('error', 'Gagal mengirim pengajuan.');
+    res.redirect('/booking/apply/details');
   }
 });
 

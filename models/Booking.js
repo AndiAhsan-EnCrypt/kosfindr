@@ -34,8 +34,8 @@ function addYearsStr(dateStr, years) {
 const Booking = {
   async create(data) {
     const [result] = await db.query(
-      `INSERT INTO bookings (kos_id, user_id, guest_name, guest_contact, rooms_count, duration_type, duration_count, start_date, end_date, total_price, dp_amount, payment_proof, status, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_verification', ?)`,
+      `INSERT INTO bookings (kos_id, user_id, guest_name, guest_contact, rooms_count, duration_type, duration_count, start_date, end_date, total_price, dp_amount, payment_proof, status, notes, ktp_image)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_verification', ?, ?)`,
       [
         data.kos_id,
         data.user_id || null,
@@ -49,7 +49,8 @@ const Booking = {
         data.total_price,
         data.dp_amount || 0,
         null,
-        data.notes || null
+        data.notes || null,
+        data.ktp_image || null
       ]
     );
     return result.insertId;
@@ -104,7 +105,7 @@ const Booking = {
               b.duration_type, b.duration_count,
               DATE_FORMAT(b.start_date, '%Y-%m-%d') AS start_date,
               DATE_FORMAT(b.end_date, '%Y-%m-%d') AS end_date,
-              b.total_price, b.dp_amount, b.payment_proof, b.dp_confirmed, b.status, b.notes, b.created_at, b.updated_at,
+              b.total_price, b.dp_amount, b.payment_proof, b.dp_confirmed, b.status, b.notes, b.ktp_image, b.created_at, b.updated_at,
               k.name AS kos_name, k.user_id AS owner_id, k.rooms_available AS kos_rooms_available,
               k.payment_bank, k.payment_account_no, k.payment_account_name, k.payment_note
        FROM bookings b
