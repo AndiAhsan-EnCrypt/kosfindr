@@ -138,7 +138,7 @@ router.get('/create', isPemilik, (req, res) => {
 // POST /kos/create - Simpan kos baru
 router.post('/create', isPemilik, upload.array('images', 5), async (req, res) => {
   try {
-    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, latitude, longitude, gmaps_link } = req.body;
+    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, latitude, longitude, gmaps_link, payment_bank, payment_account_no, payment_account_name, payment_note } = req.body;
 
     if (!name || !city || !address || !price_monthly || !type) {
       req.flash('error', 'Nama, kota, alamat, harga, dan tipe kos wajib diisi.');
@@ -176,6 +176,10 @@ router.post('/create', isPemilik, upload.array('images', 5), async (req, res) =>
       latitude: lat,
       longitude: lng,
       gmaps_link: gmaps_link || null,
+      payment_bank: payment_bank || null,
+      payment_account_no: payment_account_no || null,
+      payment_account_name: payment_account_name || null,
+      payment_note: payment_note || null,
       status: 'active'
     });
 
@@ -291,7 +295,7 @@ router.put('/:id', isPemilik, upload.array('images', 5), async (req, res) => {
       return res.redirect('/kos/my-listings');
     }
 
-    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, status, latitude, longitude, gmaps_link } = req.body;
+    const { name, description, address, city, price_monthly, type, rooms_available, facilities, rules, status, latitude, longitude, gmaps_link, payment_bank, payment_account_no, payment_account_name, payment_note } = req.body;
 
     let facilityList = facilities ? (Array.isArray(facilities) ? facilities : [facilities]) : [];
     // Fasilitas tambahan dari user
@@ -331,6 +335,10 @@ router.put('/:id', isPemilik, upload.array('images', 5), async (req, res) => {
       latitude: lat,
       longitude: lng,
       gmaps_link: gmaps_link || null,
+      payment_bank: payment_bank || null,
+      payment_account_no: payment_account_no || null,
+      payment_account_name: payment_account_name || null,
+      payment_note: payment_note || null,
       status: status || 'active'
     });
 

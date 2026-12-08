@@ -285,6 +285,19 @@
               <span class="text-muted">Harga per kamar / bulan</span>
               <strong>Rp <%= Number(kos.price_monthly || 0).toLocaleString('id-ID') %></strong>
             </div>
+            <% if (kos.payment_bank || kos.payment_account_no || kos.payment_account_name) { %>
+              <div class="alert alert-info small mb-2">
+                <div class="fw-semibold mb-1"><i class="bi bi-bank me-1"></i>Transfer DP ke:</div>
+                <% if (kos.payment_bank) { %><div>Bank/E-Wallet: <strong><%= kos.payment_bank %></strong></div><% } %>
+                <% if (kos.payment_account_no) { %><div>No. Rek/E-Wallet: <strong><%= kos.payment_account_no %></strong></div><% } %>
+                <% if (kos.payment_account_name) { %><div>Atas Nama: <strong><%= kos.payment_account_name %></strong></div><% } %>
+                <% if (kos.payment_note) { %><div class="text-muted mt-1"><%= kos.payment_note %></div><% } %>
+              </div>
+            <% } else { %>
+              <div class="alert alert-secondary small mb-2">
+                <i class="bi bi-info-circle me-1"></i>Instruksi pembayaran belum diisi pemilik. Hubungi pemilik via WhatsApp untuk detail transfer DP.
+              </div>
+            <% } %>
             <div class="mb-2">
               <label class="form-label mb-1">Jumlah kamar</label>
               <input type="number" name="rooms_count" id="simRooms" class="form-control form-control-sm"
@@ -308,7 +321,7 @@
             <div class="alert alert-light border small mb-2" id="simCalc">-</div>
             <div class="alert alert-warning small mb-2">
               <div class="fw-semibold">DP yang harus dibayar: <span id="dpAmount">-</span></div>
-              <div class="text-muted">DP 30% ditransfer ke pemilik sebagai tanda jadi. Sisa dibayar langsung ke pemilik.</div>
+              <div class="text-muted">DP 30% ditransfer sesuai instruksi di atas. Sisa dibayar langsung ke pemilik.</div>
             </div>
             <div class="text-muted mb-2">
               Sisa kamar: <strong id="simRemain"><%= Number(kos.rooms_available) || 0 %></strong>
@@ -329,6 +342,7 @@
                 <label class="form-label mb-1">Bukti transfer DP (wajib)</label>
                 <input type="file" name="payment_proof" class="form-control form-control-sm"
                        accept="image/jpeg,image/png,image/webp" required>
+                <small class="text-muted">Upload foto/screenshot bukti transfer sesuai nominal DP.</small>
               </div>
               <div class="mb-2">
                 <label class="form-label mb-1">Catatan (opsional)</label>

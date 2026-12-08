@@ -40,7 +40,7 @@
                   <div class="small text-muted">Tidak ada bukti</div>
                 <% } %>
               </td>
-              <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span></td>
+              <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status==='pending'?'Menunggu Konfirmasi DP':(b.status==='approved'?'Disetujui (DP Dikonfirmasi)':b.status) %></span></td>
               <td>
                 <div class="d-flex flex-wrap gap-1">
                   <% if (b.status === 'pending') { %>

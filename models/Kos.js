@@ -103,8 +103,8 @@ class Kos {
 
   static async create(data) {
     const [result] = await db.query(
-      `INSERT INTO kos (user_id, name, description, address, city, price_monthly, type, rooms_available, facilities, rules, images, latitude, longitude, gmaps_link, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO kos (user_id, name, description, address, city, price_monthly, type, rooms_available, facilities, rules, images, latitude, longitude, gmaps_link, payment_bank, payment_account_no, payment_account_name, payment_note, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         data.user_id, data.name, data.description, data.address, data.city,
         data.price_monthly, data.type, data.rooms_available || 0,
@@ -112,6 +112,7 @@ class Kos {
         JSON.stringify(data.images || []),
         data.latitude || null, data.longitude || null,
         data.gmaps_link || null,
+        data.payment_bank || null, data.payment_account_no || null, data.payment_account_name || null, data.payment_note || null,
         data.status || 'active'
       ]
     );
@@ -135,6 +136,10 @@ class Kos {
     if (data.latitude !== undefined) { fields.push('latitude = ?'); values.push(data.latitude || null); }
     if (data.longitude !== undefined) { fields.push('longitude = ?'); values.push(data.longitude || null); }
     if (data.gmaps_link !== undefined) { fields.push('gmaps_link = ?'); values.push(data.gmaps_link || null); }
+    if (data.payment_bank !== undefined) { fields.push('payment_bank = ?'); values.push(data.payment_bank || null); }
+    if (data.payment_account_no !== undefined) { fields.push('payment_account_no = ?'); values.push(data.payment_account_no || null); }
+    if (data.payment_account_name !== undefined) { fields.push('payment_account_name = ?'); values.push(data.payment_account_name || null); }
+    if (data.payment_note !== undefined) { fields.push('payment_note = ?'); values.push(data.payment_note || null); }
     if (data.status) { fields.push('status = ?'); values.push(data.status); }
 
     if (fields.length === 0) return false;

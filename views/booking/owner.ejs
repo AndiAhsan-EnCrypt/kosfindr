@@ -40,7 +40,7 @@
                   <div class="small text-muted">Tidak ada bukti</div>
                 <% } %>
               </td>
-              <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span></td>
+              <td><span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status==='pending'?'Menunggu Konfirmasi DP':(b.status==='approved'?'Disetujui (DP Dikonfirmasi)':b.status) %></span></td>
               <td>
                 <% if (b.status === 'pending') { %>
                   <form action="/booking/owner/<%= b.id %>/status" method="POST" class="d-inline">

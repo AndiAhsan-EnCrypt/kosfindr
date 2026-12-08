@@ -32,11 +32,11 @@
                 <% } %>
               </td>
               <td>
-                <span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status %></span>
+                <span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>">
+                  <%= b.status==='pending'?'Menunggu Konfirmasi DP':(b.status==='approved'?'Disetujui (DP Dikonfirmasi)':(b.status==='rejected'?'Ditolak':'Dibatalkan')) %>
+                </span>
                 <% if (b.status === 'approved' && b.dp_confirmed) { %>
-                  <div class="small text-success">DP terkonfirmasi</div>
-                <% } else if (b.status === 'pending') { %>
-                  <div class="small text-muted">Menunggu konfirmasi DP</div>
+                  <div class="small text-success">DP terkonfirmasi oleh pemilik</div>
                 <% } %>
               </td>
             </tr>
