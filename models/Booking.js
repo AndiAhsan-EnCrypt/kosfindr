@@ -120,16 +120,17 @@ const Booking = {
     return rows[0] || null;
   },
 
-  async updateStatus(id, status) {
+  async updateStatus(id, status, notes) {
     const booking = await this.findById(id);
     if (!booking) return false;
 
     const wasApproved = booking.status === 'approved';
     const dpConfirmed = status === 'approved' ? 1 : 0;
+    const notesVal = notes !== undefined ? notes : booking.notes;
 
     await db.query(
-      'UPDATE bookings SET status = ?, dp_confirmed = ? WHERE id = ?',
-      [status, dpConfirmed, id]
+      'UPDATE bookings SET status = ?, dp_confirmed = ?, notes = ? WHERE id = ?',
+      [status, dpConfirmed, notesVal, id]
     );
 
     // Kamar berkurang saat DP dikonfirmasi / disetujui.
@@ -157,18 +158,19 @@ const Booking = {
 
     // Jika status berubah
     if (nextStatus !== prevStatus) {
-      await this.updateStatus(id, nextStatus);
+      await this.updateStatus(id, nextStatus, data.notes !== undefined ? data.notes : booking.notes);
+    } else if (data.notes !== undefined) {
+      await db.query('UPDATE bookings SET notes = ? WHERE id = ?', [data.notes, id]);
     }
 
     // Update data lain (tanpa mengubah kamar/status lagi)
     await db.query(
       `UPDATE bookings
-       SET guest_name = ?, guest_contact = ?, notes = ?, dp_amount = ?, dp_confirmed = ?
+       SET guest_name = ?, guest_contact = ?, dp_amount = ?, dp_confirmed = ?
        WHERE id = ?`,
       [
         data.guest_name || booking.guest_name,
         data.guest_contact || booking.guest_contact,
-        (data.notes !== undefined ? data.notes : booking.notes),
         (data.dp_amount !== undefined && data.dp_amount !== null && data.dp_amount !== '') ? Number(data.dp_amount) : booking.dp_amount,
         (data.dp_confirmed !== undefined) ? (data.dp_confirmed ? 1 : 0) : booking.dp_confirmed,
         id

@@ -47,21 +47,24 @@
                 <span class="badge bg-<%= b.status==='approved'?'success':b.status==='rejected'?'danger':b.status==='cancelled'?'secondary':'warning' %>"><%= b.status==='pending'?'Menunggu Konfirmasi DP':(b.status==='approved'?'Disetujui (DP Dikonfirmasi)':(b.status==='rejected'?'Ditolak':'Dibatalkan')) %></span>
                 <% if (b.updated_at) { %><div class="small text-muted mt-1">Update: <%= String(b.updated_at).slice(0,19).replace('T',' ') %></div><% } %>
                 <% if (b.status === 'pending') { %><div class="small text-muted mt-1">Konfirmasi cepat (1–3 hari kerja) untuk mengurangi risiko penyewa.</div><% } %>
+                <% if ((b.status === 'rejected' || b.status === 'cancelled') && b.notes) { %><div class="small text-danger mt-1"><strong>Alasan:</strong> <%= b.notes %></div><% } %>
               </td>
               <td>
                 <% if (b.status === 'pending') { %>
-                  <form action="/booking/owner/<%= b.id %>/status" method="POST" class="d-inline">
+                  <form action="/booking/owner/<%= b.id %>/status" method="POST" class="mb-2">
                     <input type="hidden" name="status" value="approved">
-                    <button class="btn btn-sm btn-success">Approve</button>
+                    <button class="btn btn-sm btn-success w-100 mb-1">Approve</button>
                   </form>
-                  <form action="/booking/owner/<%= b.id %>/status" method="POST" class="d-inline">
+                  <form action="/booking/owner/<%= b.id %>/status" method="POST">
                     <input type="hidden" name="status" value="rejected">
-                    <button class="btn btn-sm btn-danger">Reject</button>
+                    <textarea name="note" class="form-control form-control-sm mb-1" rows="2" placeholder="Alasan tolak (wajib)" required></textarea>
+                    <button class="btn btn-sm btn-danger w-100">Reject</button>
                   </form>
                 <% } else if (b.status === 'approved') { %>
-                  <form action="/booking/owner/<%= b.id %>/status" method="POST" class="d-inline">
+                  <form action="/booking/owner/<%= b.id %>/status" method="POST">
                     <input type="hidden" name="status" value="cancelled">
-                    <button class="btn btn-sm btn-outline-secondary">Batalkan</button>
+                    <textarea name="note" class="form-control form-control-sm mb-1" rows="2" placeholder="Alasan batalkan (wajib)" required></textarea>
+                    <button class="btn btn-sm btn-outline-secondary w-100">Batalkan</button>
                   </form>
                 <% } else { %>
                   <span class="text-muted small">-</span>

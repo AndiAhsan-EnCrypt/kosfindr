@@ -49,6 +49,9 @@
                 <% if (b.status === 'pending') { %>
                   <div class="small text-muted mt-1">Estimasi konfirmasi pemilik: 1–3 hari kerja. Simpan bukti transfer.</div>
                 <% } %>
+                <% if ((b.status === 'rejected' || b.status === 'cancelled') && b.notes) { %>
+                  <div class="small text-danger mt-1"><strong>Alasan:</strong> <%= b.notes %></div>
+                <% } %>
                 <% if (b.updated_at) { %>
                   <div class="small text-muted mt-1">Update: <%= String(b.updated_at).slice(0,19).replace('T',' ') %></div>
                 <% } %>

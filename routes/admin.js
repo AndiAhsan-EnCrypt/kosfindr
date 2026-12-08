@@ -148,12 +148,17 @@ router.post('/bookings/:id/status', isAdmin, async (req, res) => {
       return res.redirect('/admin/bookings');
     }
     const booking = await Booking.findById(req.params.id);
-    await Booking.updateStatus(req.params.id, status);
+    const note = (req.body.note || '').trim();
+    if ((status === 'rejected' || status === 'cancelled') && !note) {
+      req.flash('error', 'Alasan/ catatan wajib diisi saat menolak atau membatalkan booking.');
+      return res.redirect('/admin/bookings');
+    }
+    await Booking.updateStatus(req.params.id, status, note || (booking && booking.notes) || null);
     if (status === 'approved' && booking) {
       const updated = await Kos.findById(booking.kos_id);
       req.flash('success', `Booking disetujui. Sisa kamar ${updated ? updated.name : 'kos'}: ${updated ? updated.rooms_available : '-'}.`);
     } else {
-      req.flash('success', 'Status booking diperbarui.');
+      req.flash('success', 'Status booking diperbarui (alasan tercatat).');
     }
     res.redirect('/admin/bookings');
   } catch (err) {

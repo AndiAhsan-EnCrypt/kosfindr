@@ -108,7 +108,15 @@ router.post('/', isAuthenticated, uploadProof.single('payment_proof'), async (re
       payment_proof: req.file ? req.file.filename : null,
       notes: notes || null
     });
-    req.flash('success', `Pengajuan sewa berhasil. DP ${Math.round(DP_PERCENT * 100)}% sebesar Rp ${dp_amount.toLocaleString('id-ID')} sudah diunggah, menunggu konfirmasi pemilik.`);
+    const dpText = `Rp ${Number(dp_amount).toLocaleString('id-ID')}`;
+    let payText = '';
+    if (kos.payment_bank || kos.payment_account_no || kos.payment_account_name) {
+      payText = ` Transfer ke: ${kos.payment_bank || '-'} ${kos.payment_account_no || ''} a/n ${kos.payment_account_name || '-'}.`;
+      if (kos.payment_note) payText += ` Catatan: ${kos.payment_note}.`;
+    } else {
+      payText = ' Hubungi pemilik untuk instruksi transfer DP.';
+    }
+    req.flash('success', `Pengajuan sewa berhasil. DP ${Math.round(DP_PERCENT * 100)}% (${dpText}) sudah diunggah, menunggu konfirmasi pemilik.${payText}`);
     res.redirect('/booking/my');
   } catch (err) {
     console.error(err);
@@ -171,12 +179,17 @@ router.post('/owner/:id/status', isPemilik, async (req, res) => {
       req.flash('error', 'Status tidak valid.');
       return res.redirect('/booking/owner');
     }
-    await Booking.updateStatus(req.params.id, status);
+    const note = (req.body.note || '').trim();
+    if ((status === 'rejected' || status === 'cancelled') && !note) {
+      req.flash('error', 'Alasan/ catatan wajib diisi saat menolak atau membatalkan booking.');
+      return res.redirect('/booking/owner');
+    }
+    await Booking.updateStatus(req.params.id, status, note || booking.notes || null);
     if (status === 'approved') {
       const updated = await Kos.findById(booking.kos_id);
       req.flash('success', `Booking disetujui. Sisa kamar ${updated ? updated.name : 'kos'}: ${updated ? updated.rooms_available : '-'}.`);
     } else {
-      req.flash('success', 'Status booking diperbarui.');
+      req.flash('success', 'Status booking diperbarui (alasan tercatat).');
     }
     res.redirect('/booking/owner');
   } catch (err) {
