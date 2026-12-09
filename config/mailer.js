@@ -16,8 +16,8 @@ async function sendMail({ to, subject, html }) {
   // Prioritas 1: Brevo (HTTPS API, bebas domain untuk verifikasi pengirim di akun Brevo)
   if (process.env.BREVO_API_KEY) {
     try {
-      const fromEmail = process.env.BREVO_SENDER_EMAIL || process.env.MAIL_FROM_EMAIL || process.env.SMTP_USER || 'noreply@kosfindr.local';
-      const fromName = process.env.BREVO_SENDER_NAME || process.env.MAIL_FROM_NAME || 'KosFindr';
+      const fromEmail = process.env.MAIL_FROM_EMAIL || process.env.BREVO_SENDER_EMAIL || process.env.SMTP_USER || 'noreply@kosfindr.local';
+      const fromName = process.env.MAIL_FROM_NAME || process.env.BREVO_SENDER_NAME || 'KosFindr';
       const res = await fetch('https://api.brevo.com/v3/smtp/email', {
         method: 'POST',
         headers: {

@@ -332,6 +332,8 @@ router.put('/:id', isPemilik, upload.array('images', 5), async (req, res) => {
       if (c.lat && c.lng) { lat = c.lat; lng = c.lng; }
     }
 
+    console.log('[KOS UPDATE] id=', req.params.id, 'payment_bank=', payment_bank, 'payment_account_no=', payment_account_no);
+
     await Kos.update(req.params.id, {
       name, description, address, city,
       price_monthly: parseInt(price_monthly),
