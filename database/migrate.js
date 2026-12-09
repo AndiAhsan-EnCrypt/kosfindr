@@ -36,6 +36,8 @@ async function connectWithRetry() {
 async function migrate() {
   await connectWithRetry();
 
+  await addColumnIfMissing('users', 'verification_code', 'VARCHAR(10) DEFAULT NULL');
+  await addColumnIfMissing('users', 'verification_code_expires', 'DATETIME DEFAULT NULL');
   await addColumnIfMissing('kos', 'payment_bank', 'VARCHAR(100) DEFAULT NULL');
   await addColumnIfMissing('kos', 'payment_account_no', 'VARCHAR(100) DEFAULT NULL');
   await addColumnIfMissing('kos', 'payment_account_name', 'VARCHAR(150) DEFAULT NULL');
