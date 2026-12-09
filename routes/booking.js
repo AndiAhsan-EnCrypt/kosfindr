@@ -244,6 +244,13 @@ router.post('/:id/payment-proof', isAuthenticated, uploadProof.single('payment_p
       req.flash('error', 'File bukti transfer wajib diunggah.');
       return res.redirect('/booking/my');
     }
+    // hapus bukti lama jika ada
+    if (booking.payment_proof) {
+      const oldProof = path.join(__dirname, '..', 'public', 'uploads', 'booking', booking.payment_proof);
+      if (fs.existsSync(oldProof)) {
+        try { fs.unlinkSync(oldProof); } catch (e) { /* ignore */ }
+      }
+    }
     await require('../config/database').query(
       'UPDATE bookings SET payment_proof = ?, status = ?, dp_confirmed = 0, notes = ? WHERE id = ?',
       [req.file.filename, 'pending_confirmation', booking.notes || null, req.params.id]
@@ -289,6 +296,10 @@ router.post('/owner/:id/status', isPemilik, async (req, res) => {
       }
     } else if (booking.status === 'pending_confirmation') {
       if (action === 'approve_payment') {
+        if (!booking.payment_proof) {
+          req.flash('error', 'Tidak bisa konfirmasi: bukti DP belum ada.');
+          return res.redirect('/booking/owner');
+        }
         await Booking.updateStatus(req.params.id, 'approved', note || booking.notes || null);
         const updated = await Kos.findById(booking.kos_id);
         req.flash('success', `DP dikonfirmasi. Booking disetujui. Sisa kamar: ${updated ? updated.rooms_available : '-'}.`);

@@ -186,6 +186,10 @@ router.post('/bookings/:id/status', isAdmin, async (req, res) => {
       }
     } else if (booking.status === 'pending_confirmation') {
       if (action === 'approve_payment') {
+        if (!booking.payment_proof) {
+          req.flash('error', 'Tidak bisa konfirmasi: bukti DP belum ada.');
+          return res.redirect('/admin/bookings');
+        }
         await Booking.updateStatus(req.params.id, 'approved', note || booking.notes || null);
         const updated = await Kos.findById(booking.kos_id);
         req.flash('success', `DP dikonfirmasi. Booking disetujui. Sisa kamar: ${updated ? updated.rooms_available : '-'}.`);

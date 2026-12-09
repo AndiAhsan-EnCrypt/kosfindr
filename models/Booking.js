@@ -187,6 +187,21 @@ const Booking = {
         [booking.rooms_count, booking.kos_id]
       );
     }
+    // hapus file terkait jika ada
+    try {
+      const fs = require('fs');
+      const path = require('path');
+      if (booking.payment_proof) {
+        const p = path.join(__dirname, '..', 'public', 'uploads', 'booking', booking.payment_proof);
+        if (fs.existsSync(p)) fs.unlinkSync(p);
+      }
+      if (booking.ktp_image) {
+        const p2 = path.join(__dirname, '..', 'public', 'uploads', 'ktp', booking.ktp_image);
+        if (fs.existsSync(p2)) fs.unlinkSync(p2);
+      }
+    } catch (e) {
+      // ignore file cleanup errors
+    }
     await db.query('DELETE FROM bookings WHERE id = ?', [id]);
     return true;
   },
